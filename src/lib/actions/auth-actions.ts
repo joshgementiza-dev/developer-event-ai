@@ -1,0 +1,65 @@
+"use server";
+
+import { AuthError } from "next-auth";
+import { signIn, signOut } from "@/lib/auth";
+import { registerUser } from "@/lib/mock-auth-store";
+
+export async function signOutAction() {
+  await signOut({ redirectTo: "/" });
+}
+
+export interface AuthFormState {
+  error?: string;
+}
+
+export async function loginAction(
+  _prevState: AuthFormState,
+  formData: FormData
+): Promise<AuthFormState> {
+  const email = String(formData.get("email") ?? "");
+  const password = String(formData.get("password") ?? "");
+  const callbackUrl = String(formData.get("callbackUrl") ?? "/dashboard");
+
+  try {
+    await signIn("credentials", {
+      email,
+      password,
+      redirectTo: callbackUrl,
+    });
+    return {};
+  } catch (error) {
+    if (error instanceof AuthError) {
+      return { error: "Invalid email or password." };
+    }
+    throw error;
+  }
+}
+
+export async function registerAction(
+  _prevState: AuthFormState,
+  formData: FormData
+): Promise<AuthFormState> {
+  const name = String(formData.get("name") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim();
+  const password = String(formData.get("password") ?? "");
+  const callbackUrl = String(formData.get("callbackUrl") ?? "/dashboard");
+
+  if (!name || !email || password.length < 8) {
+    return { error: "Fill in your name, email, and a password of at least 8 characters." };
+  }
+
+  const result = registerUser({ name, email, password });
+  if ("error" in result) {
+    return { error: result.error };
+  }
+
+  try {
+    await signIn("credentials", { email, password, redirectTo: callbackUrl });
+    return {};
+  } catch (error) {
+    if (error instanceof AuthError) {
+      return { error: "Account created — please log in." };
+    }
+    throw error;
+  }
+}
