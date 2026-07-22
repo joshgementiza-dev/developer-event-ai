@@ -348,7 +348,33 @@ export const blogPosts: BlogPost[] = [
   {
     id: "b-1", slug: "state-of-developer-events-2026", title: "The State of Developer Events, 2026",
     excerpt: "Attendance is up, formats are shifting hybrid, and the events that win are the ones that respect your time.",
-    content: "Attendance across developer conferences and meetups climbed again this year, but the shape of the events themselves has changed...",
+    content: `Attendance across developer conferences and meetups climbed again this year, but the shape of the events themselves has changed dramatically.
+
+## The hybrid shift is real — and it's here to stay
+
+Three years ago, "hybrid" meant a bad Zoom call projected onto a wall while the in-person crowd ignored it. In 2026, the best events have figured out that remote and in-person are genuinely different products that need to be designed separately.
+
+The conferences winning on both dimensions share a few traits:
+
+- **Dedicated remote hosts** who run a parallel track in the chat, surface questions, and keep remote attendees from feeling like they're watching a stream
+- **Async content drops** in the days before the event so attendees arrive with shared context
+- **Post-event access** to recordings within 24 hours, not 6 weeks
+
+## What the numbers say
+
+Attendance at in-person events is up roughly 18% year-over-year, but the average event duration has dropped. Three-day conferences are giving way to tight one-day formats. Attendees are more selective about where they spend their time — and their travel budget.
+
+Workshops and hackathons are growing faster than traditional talk-track conferences. People want to *make* something, not just listen.
+
+## The events that are struggling
+
+Single-track conferences with no hallway time built in. Events where the schedule is so packed there's no room to breathe. Organizers who treat networking as an afterthought rather than a primary deliverable.
+
+If your event's value proposition is "listen to speakers," you're competing with YouTube. If your value proposition is "meet the people building things you care about," you have something YouTube can't replicate.
+
+## What this means for 2027
+
+Expect more city-specific micro-events — 100 to 300 person gatherings focused on a tight topic — instead of the mega-conferences trying to serve everyone. The tools for running these are getting dramatically cheaper. The barrier to entry for a well-run local event is lower than it's ever been.`,
     coverImage: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1200&q=80",
     authorName: "Priya Natarajan", authorImage: "https://i.pravatar.cc/150?img=32",
     publishedAt: daysFromNow(-12), tags: ["industry", "trends"], readTimeMinutes: 6,
@@ -356,7 +382,36 @@ export const blogPosts: BlogPost[] = [
   {
     id: "b-2", slug: "how-to-pick-your-next-conference", title: "How to Pick Your Next Conference",
     excerpt: "A framework for deciding which of the fifty conference emails in your inbox is actually worth the flight.",
-    content: "Not every conference is worth your PTO. Here's the framework I use before requesting budget...",
+    content: `Not every conference is worth your PTO. Here's the framework I use before requesting budget — and before saying yes to speaking invitations.
+
+## Start with the speaker lineup
+
+The single best signal for a conference's quality is who they've gotten to speak in previous years. Not the keynotes — the sessions. Look at the 10:30am Tuesday slot on day two. Who's talking? About what? If you can't find those names anywhere else in the community, that's a yellow flag.
+
+Great conferences attract speakers who are actively building things. They don't recycle the same rotation of professional speakers every year.
+
+## Check the hallway track
+
+Sounds abstract, but it's actually measurable. Look at the schedule:
+
+- How much unstructured time is built in?
+- Are there dedicated networking sessions, or just "coffee breaks"?
+- Is there a Slack/Discord for attendees before the event?
+
+Events that treat networking as a byproduct tend to underprepare for it. Events that treat it as a core deliverable will have a channel for it, an app for it, structured activities for it.
+
+## The budget math
+
+Before you pitch your manager on a $2,000 flight-and-hotel conference, ask yourself what you'd need to come back with to justify it. Then ask whether attending virtually (or watching the recordings) would get you 80% of that for free.
+
+The 20% you can't get from recordings is the hallway track. If a conference doesn't have a good one, the virtual pass is probably the right call.
+
+## My current shortlist criteria
+
+1. **I know at least 3 people who are going** — or the speaker lineup is so strong I'll leave with 3 new ones
+2. **The topic is narrow enough** that I'm not choosing between 6 simultaneous tracks I care about
+3. **The organizer has a reputation** I can verify — past attendees I can ask, previous years' recordings I can watch
+4. **It's not the same week as a major deadline** — conferences are useless if your brain is somewhere else`,
     coverImage: "https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=1200&q=80",
     authorName: "Theo Alavaro", authorImage: "https://i.pravatar.cc/150?img=12",
     publishedAt: daysFromNow(-25), tags: ["guide", "career"], readTimeMinutes: 5,
@@ -364,7 +419,45 @@ export const blogPosts: BlogPost[] = [
   {
     id: "b-3", slug: "running-a-hackathon-that-doesnt-suck", title: "Running a Hackathon That Doesn't Suck",
     excerpt: "Lessons from organizing eight hackathons, including the three things that ruin them every time.",
-    content: "The biggest predictor of a good hackathon isn't the prize pool. It's the quality of the problem statements...",
+    content: `The biggest predictor of a good hackathon isn't the prize pool. It's the quality of the problem statements — and most organizers get this completely wrong.
+
+## The three things that ruin hackathons
+
+**1. Vague problem statements**
+
+"Build something that helps people" is not a problem statement. It's an invitation to spend the first four hours arguing about what to build instead of building.
+
+The best problem statements have constraints. Not because constraints limit creativity — because they focus it. "Build a tool that helps a solo founder understand their MRR without connecting to Stripe" is infinitely more generative than "build a fintech tool."
+
+**2. Prizes that attract the wrong participants**
+
+If your first prize is $10,000 in cash, you will attract teams who are optimizing for winning prizes, not for building useful things. The best hackathons I've run had prizes that were tools, credits, or access — things that only matter to people who want to keep building.
+
+**3. No time for sleep**
+
+48-hour hackathons that run continuously produce worse work than 24-hour hackathons with a mandatory 6-hour break. People make bad decisions when they're exhausted. More importantly, they make bad *demos* — and a bad demo kills an otherwise good project.
+
+## What actually works
+
+### Pre-event preparation
+
+Send problem statements a week early. Let teams think before they arrive. The "no preparation" rule is theater — experienced teams will have done prep anyway, and new teams will be disadvantaged.
+
+### Team formation
+
+Have a structured team formation session at the start. Don't just tell people to "find teammates." Facilitating this well is a skill, and it's worth putting effort into.
+
+### Mentors, not judges
+
+The best mentor-to-team ratio I've found is 1:4. Mentors should be available throughout the event, not just at the end. The best ones are builders themselves — they can look at a half-built thing and suggest what to cut to make the demo land.
+
+## The format I'd run again
+
+- Friday 6pm: Problem statements released, teams formed, kickoff dinner
+- Saturday 8am–10pm: Build time, mentors available all day
+- Saturday 10pm–6am: Optional. Venue stays open, but teams are encouraged to go home.
+- Sunday 8am: Resume, 4 hours of build time left
+- Sunday noon: Demos begin`,
     coverImage: "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=1200&q=80",
     authorName: "Aiko Tanaka", authorImage: "https://i.pravatar.cc/300?img=25",
     publishedAt: daysFromNow(-40), tags: ["organizing", "hackathons"], readTimeMinutes: 8,
@@ -372,7 +465,42 @@ export const blogPosts: BlogPost[] = [
   {
     id: "b-4", slug: "speaking-at-your-first-conference", title: "Speaking at Your First Conference",
     excerpt: "The talk that got accepted, the slides that worked, and everything I'd do differently.",
-    content: "I submitted eleven CFPs before one got accepted. Here's what changed between submission one and submission eleven...",
+    content: `I submitted eleven CFPs before one got accepted. Here's what changed between submission one and submission eleven.
+
+## What I got wrong in the first ten
+
+My early CFP submissions had the same problem: they were about what *I* wanted to talk about, not what the *audience* would get from it.
+
+"How I built X" is not a talk. It's a blog post. The question a CFP reviewer is asking is: **what will attendees leave knowing that they didn't know when they arrived?**
+
+## The submission that got accepted
+
+The talk that finally got accepted was titled "Why your database migrations are lying to you." The proposal included:
+
+- A specific problem (migration files that pass CI but break in production)
+- The exact mechanism causing it (differences between test and production database state)
+- Three concrete techniques the audience could apply the following week
+- A one-line thesis: "A migration that doesn't account for production data isn't really tested"
+
+Notice what's not in that description: anything about me. My background, my company, my stack. Irrelevant to the reviewer.
+
+## Preparing the actual talk
+
+Once accepted, I made the mistake of trying to cover everything I knew about the topic. My first draft was 80 slides for a 40-minute slot. Here's what I cut:
+
+- Everything the audience already knew (assumed too little)
+- Everything that required more than 30 seconds of context to explain (too deep)
+- The history of how database migrations evolved (interesting to me, not useful to them)
+
+What remained was one clear narrative: here's the thing that bites you, here's why it happens, here's how to fix it.
+
+## The day-of advice nobody gives you
+
+**Practice the first 60 seconds more than anything else.** If you land the opening, the rest flows. If you stumble in the first minute, you spend the whole talk trying to recover your confidence.
+
+**Look at the back of the room, not the front.** People in the front rows are already engaged. The people in the back are the skeptics. Win them and you've won the room.
+
+**Pause after your main point.** Speakers rush through the important sentence because they're nervous. The audience needs a moment to let it land. Count to three in your head after you say the thing you most want people to remember.`,
     coverImage: "https://images.unsplash.com/photo-1475721027785-f74eccf877e2?w=1200&q=80",
     authorName: "Lucia Ferrari", authorImage: "https://i.pravatar.cc/300?img=9",
     publishedAt: daysFromNow(-55), tags: ["speaking", "career"], readTimeMinutes: 7,

@@ -1,5 +1,6 @@
 # Documentation
 
+- [project-status.md](./project-status.md) — what's been built, all bug fixes applied, and the full step-by-step roadmap to completion.
 - [prd.md](./prd.md) — the product requirements this build is based on, plus a note on implementation status.
 - [architecture.md](./architecture.md) — how the app is put together: stack, folder structure, data layer, auth, route protection, rendering.
 - [design-system.md](./design-system.md) — color/type/spacing tokens and the visual language ("terminal editorial").

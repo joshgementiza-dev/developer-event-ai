@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { ShieldCheck, Clock } from "lucide-react";
+import { ShieldCheck, Clock, XCircle } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { OrganizerApplicationForm } from "@/components/dashboard/organizer-application-form";
 
@@ -29,7 +29,15 @@ export default async function OrganizerApplicationPage() {
             You&apos;re an approved organizer.
           </p>
         ) : (
-          <OrganizerApplicationForm />
+          <>
+            {session.user.organizerStatus === "rejected" && (
+              <p className="mb-6 flex max-w-lg items-center gap-2.5 rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+                <XCircle className="h-4 w-4 shrink-0" />
+                Your previous application was not approved. You&apos;re welcome to reapply below.
+              </p>
+            )}
+            <OrganizerApplicationForm />
+          </>
         )}
       </div>
     </div>

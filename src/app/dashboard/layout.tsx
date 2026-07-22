@@ -21,6 +21,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
     items.push({ href: "/dashboard/organizer-application", label: "Apply as organizer", icon: "ShieldPlus" });
   } else if (session?.user?.organizerStatus === "pending") {
     items.push({ href: "/dashboard/organizer-application", label: "Application pending", icon: "ShieldPlus" });
+  } else if (session?.user?.organizerStatus === "rejected") {
+    items.push({ href: "/dashboard/organizer-application", label: "Reapply as organizer", icon: "ShieldPlus" });
   }
 
   return (

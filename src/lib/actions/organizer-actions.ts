@@ -18,7 +18,8 @@ export async function applyAsOrganizer(
 
   const user = getUserById(session.user.id);
   if (!user) return { error: "User not found." };
-  if (user.organizerStatus !== "none") return { error: "You've already applied." };
+  if (user.organizerStatus === "pending") return { error: "Your application is already under review." };
+  if (user.organizerStatus === "approved") return { error: "You're already an approved organizer." };
 
   user.organizerStatus = "pending";
 

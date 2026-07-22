@@ -104,7 +104,7 @@ export async function Navbar() {
                     await signOut({ redirectTo: "/" });
                   }}
                 >
-                  <DropdownMenuItem render={<button type="submit" className="w-full" />}>
+                  <DropdownMenuItem render={<button type="submit" className="w-full" />} nativeButton>
                     <LogOut className="h-4 w-4" />
                     Sign out
                   </DropdownMenuItem>

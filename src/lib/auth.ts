@@ -3,6 +3,7 @@ import Credentials from "next-auth/providers/credentials";
 import { findUserByEmail, verifyPassword } from "@/lib/mock-auth-store";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  trustHost: true,
   session: { strategy: "jwt" },
   pages: {
     signIn: "/login",

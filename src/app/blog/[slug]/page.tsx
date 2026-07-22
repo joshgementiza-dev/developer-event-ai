@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import ReactMarkdown from "react-markdown";
 import { blogPosts } from "@/lib/mock-data";
 import { formatDateLong } from "@/lib/format";
 
@@ -55,9 +56,8 @@ export default async function BlogPostPage({
         <Image src={post.coverImage} alt="" fill sizes="768px" className="object-cover" />
       </div>
 
-      <div className="mt-8 max-w-none space-y-4 text-[15px] leading-relaxed text-foreground/90">
-        <p>{post.content}</p>
-        <p>{post.excerpt}</p>
+      <div className="mt-8 text-[15px] leading-relaxed text-foreground/90 [&_h2]:mt-8 [&_h2]:mb-3 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-medium [&_h2]:tracking-tight [&_h3]:mt-6 [&_h3]:mb-2 [&_h3]:font-semibold [&_p]:mb-4 [&_ul]:mb-4 [&_ul]:space-y-1.5 [&_ul]:pl-5 [&_ul>li]:list-disc [&_ol]:mb-4 [&_ol]:space-y-1.5 [&_ol]:pl-5 [&_ol>li]:list-decimal [&_strong]:font-semibold [&_strong]:text-foreground [&_blockquote]:border-l-2 [&_blockquote]:border-primary [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-muted-foreground">
+        <ReactMarkdown>{post.content}</ReactMarkdown>
       </div>
 
       <div className="mt-8 flex flex-wrap gap-2">
