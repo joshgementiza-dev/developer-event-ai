@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -10,8 +11,33 @@ import { registerAction, type AuthFormState } from "@/lib/actions/auth-actions";
 
 const initialState: AuthFormState = {};
 
-export function RegisterForm({ callbackUrl }: { callbackUrl: string }) {
+export function RegisterForm({ callbackUrl, oauthError }: { callbackUrl: string; oauthError?: string }) {
   const [state, formAction, isPending] = useActionState(registerAction, initialState);
+
+  useEffect(() => {
+    if (oauthError === "already_exists") {
+      toast.error("Account already exists", {
+        description: "This Google account is already registered. Please log in instead.",
+        action: {
+          label: "Log in",
+          onClick: () => { window.location.href = "/login"; },
+        },
+      });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (state.errorCode === "already-registered") {
+      toast.error("Account already exists", {
+        description: "This email is already registered. Please log in instead.",
+        action: {
+          label: "Log in",
+          onClick: () => { window.location.href = "/login"; },
+        },
+      });
+    }
+  }, [state]);
 
   return (
     <form action={formAction} className="space-y-4">
@@ -32,7 +58,7 @@ export function RegisterForm({ callbackUrl }: { callbackUrl: string }) {
         <Input id="password" name="password" type="password" required minLength={8} placeholder="At least 8 characters" autoComplete="new-password" />
       </div>
 
-      {state.error && (
+      {state.error && state.errorCode !== "already-registered" && (
         <p className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {state.error}
         </p>

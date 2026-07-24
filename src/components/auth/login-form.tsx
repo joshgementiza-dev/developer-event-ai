@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,18 @@ const initialState: AuthFormState = {};
 
 export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
   const [state, formAction, isPending] = useActionState(loginAction, initialState);
+
+  useEffect(() => {
+    if (state.errorCode === "not-registered") {
+      toast.error("Account not found", {
+        description: "This email isn't registered yet. Sign up to create an account.",
+        action: {
+          label: "Sign up",
+          onClick: () => { window.location.href = "/register"; },
+        },
+      });
+    }
+  }, [state]);
 
   return (
     <form action={formAction} className="space-y-4">
@@ -29,7 +42,7 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
         <Input id="password" name="password" type="password" required placeholder="••••••••" autoComplete="current-password" />
       </div>
 
-      {state.error && (
+      {state.error && state.errorCode !== "not-registered" && (
         <p className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {state.error}
         </p>

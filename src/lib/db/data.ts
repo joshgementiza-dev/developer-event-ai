@@ -207,7 +207,7 @@ export async function getUserPasswordHash(email: string): Promise<string | null>
 }
 
 export async function createUser(data: {
-  name: string; email: string; passwordHash: string; image?: string;
+  name: string; email: string; passwordHash?: string | null; image?: string;
 }): Promise<User> {
   await connectToDatabase();
   const doc = await UserModel.create({

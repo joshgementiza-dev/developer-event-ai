@@ -3,6 +3,7 @@
 import { AuthError } from "next-auth";
 import { signIn, signOut } from "@/lib/auth";
 import { registerUser } from "@/lib/mock-auth-store";
+import { getUserByEmail } from "@/lib/db/data";
 
 export async function signOutAction() {
   await signOut({ redirectTo: "/" });
@@ -10,6 +11,7 @@ export async function signOutAction() {
 
 export interface AuthFormState {
   error?: string;
+  errorCode?: "not-registered" | "already-registered";
 }
 
 export async function loginAction(
@@ -20,6 +22,14 @@ export async function loginAction(
   const password = String(formData.get("password") ?? "");
   const callbackUrl = String(formData.get("callbackUrl") ?? "/dashboard");
 
+  const existing = await getUserByEmail(email);
+  if (!existing) {
+    return {
+      error: "No account found with that email. Please register first.",
+      errorCode: "not-registered",
+    };
+  }
+
   try {
     await signIn("credentials", {
       email,
@@ -29,7 +39,7 @@ export async function loginAction(
     return {};
   } catch (error) {
     if (error instanceof AuthError) {
-      return { error: "Invalid email or password." };
+      return { error: "Incorrect password. Please try again." };
     }
     throw error;
   }
@@ -50,7 +60,10 @@ export async function registerAction(
 
   const result = await registerUser({ name, email, password });
   if ("error" in result) {
-    return { error: result.error };
+    return {
+      error: "An account with that email already exists. Please log in instead.",
+      errorCode: "already-registered",
+    };
   }
 
   try {

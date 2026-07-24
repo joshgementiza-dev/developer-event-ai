@@ -1,8 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
-import { toggleFavoriteDb, isFavorited as isFavoritedDb } from "@/lib/db/data";
+import { isFavorited as isFavoritedDb, toggleFavoriteDb } from "@/lib/db/data";
+import { revalidatePath } from "next/cache";
 
 export async function toggleFavorite(eventId: string) {
   const session = await auth();

@@ -11,10 +11,13 @@ export const metadata: Metadata = {
 export default async function RegisterPage({
   searchParams,
 }: {
-  searchParams: Promise<{ callbackUrl?: string; role?: string }>;
+  searchParams: Promise<{ callbackUrl?: string; role?: string; oauth_error?: string }>;
 }) {
-  const { callbackUrl, role } = await searchParams;
+  const { callbackUrl, role, oauth_error } = await searchParams;
   const isOrganizerIntent = role === "organizer";
+  const googleEnabled = !!(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
+  const githubEnabled = !!(process.env.AUTH_GITHUB_ID && process.env.AUTH_GITHUB_SECRET);
+  const oauthCallback = callbackUrl ?? (isOrganizerIntent ? "/dashboard/organizer-application" : "/dashboard");
 
   return (
     <AuthShell
@@ -25,13 +28,16 @@ export default async function RegisterPage({
           : "Join to save events, claim tickets, and follow organizers."
       }
     >
-      <OAuthButtons />
+      <OAuthButtons googleEnabled={googleEnabled} githubEnabled={githubEnabled} callbackUrl={oauthCallback} mode="register" />
       <div className="my-6 flex items-center gap-3">
         <Separator className="flex-1" />
         <span className="font-mono-code text-xs text-muted-foreground">OR</span>
         <Separator className="flex-1" />
       </div>
-      <RegisterForm callbackUrl={callbackUrl ?? (isOrganizerIntent ? "/dashboard/organizer-application" : "/dashboard")} />
+      <RegisterForm
+        callbackUrl={callbackUrl ?? (isOrganizerIntent ? "/dashboard/organizer-application" : "/dashboard")}
+        oauthError={oauth_error === "already_exists" ? "already_exists" : undefined}
+      />
     </AuthShell>
   );
 }

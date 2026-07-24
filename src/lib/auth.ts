@@ -1,7 +1,9 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
+import Google from "next-auth/providers/google";
+import GitHub from "next-auth/providers/github";
 import { authConfig } from "./auth.config";
-import { getUserByEmail, getUserPasswordHash } from "./db/data";
+import { getUserByEmail, getUserPasswordHash, createUser } from "./db/data";
 import bcrypt from "bcryptjs";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -36,7 +38,46 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         };
       },
     }),
-    // Google({ clientId: process.env.AUTH_GOOGLE_ID, clientSecret: process.env.AUTH_GOOGLE_SECRET }),
-    // GitHub({ clientId: process.env.AUTH_GITHUB_ID, clientSecret: process.env.AUTH_GITHUB_SECRET }),
+    ...(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET
+      ? [Google({ clientId: process.env.AUTH_GOOGLE_ID, clientSecret: process.env.AUTH_GOOGLE_SECRET })]
+      : []),
+    ...(process.env.AUTH_GITHUB_ID && process.env.AUTH_GITHUB_SECRET
+      ? [GitHub({ clientId: process.env.AUTH_GITHUB_ID, clientSecret: process.env.AUTH_GITHUB_SECRET })]
+      : []),
   ],
+  callbacks: {
+    ...authConfig.callbacks,
+    async signIn({ user, account }) {
+      if (account?.provider === "credentials") return true;
+      if (!user.email) return false;
+      const existing = await getUserByEmail(user.email);
+      if (!existing) {
+        const image =
+          user.image ??
+          `https://api.dicebear.com/9.x/glass/svg?seed=${encodeURIComponent(user.email)}`;
+        await createUser({ name: user.name ?? "User", email: user.email, image });
+      }
+      return true;
+    },
+    async jwt({ token, user, account }) {
+      // Credentials: user from authorize() already has role/organizerStatus
+      if (user && account?.provider === "credentials") {
+        token.id = user.id!;
+        token.role = (user as any).role;
+        token.organizerStatus = (user as any).organizerStatus;
+        return token;
+      }
+      // OAuth first sign-in: fetch DB user (upserted in signIn callback above)
+      if (user && account && account.provider !== "credentials") {
+        const dbUser = await getUserByEmail(user.email!);
+        if (dbUser) {
+          token.id = dbUser.id;
+          token.role = dbUser.role;
+          token.organizerStatus = dbUser.organizerStatus;
+        }
+        return token;
+      }
+      return token;
+    },
+  },
 });
