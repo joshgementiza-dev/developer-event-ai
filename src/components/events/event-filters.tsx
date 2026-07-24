@@ -6,7 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import type { Category } from "@/types";
-import { parseListParam } from "@/lib/query-events";
+import { parseListParam } from "@/lib/event-query-params";
 
 const typeOptions = [
   { value: "conference", label: "Conference" },

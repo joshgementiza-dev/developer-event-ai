@@ -13,13 +13,10 @@ import {
 } from "lucide-react";
 import { auth } from "@/lib/auth";
 import {
-  categories,
-  speakers,
-  organizers,
-  events,
-  favoriteEventIds,
-  tickets,
-} from "@/lib/mock-data";
+  getEventBySlug, getAllCategories, getAllSpeakers,
+  getOrganizerById, isFavorited, getActiveTicket,
+} from "@/lib/db/data";
+import { queryEvents } from "@/lib/query-events";
 import { formatDateLong, formatDateRange, formatEventType, formatPrice } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -29,17 +26,13 @@ import { RegisterButton } from "@/components/events/register-button";
 import { ShareButton } from "@/components/events/share-button";
 import { EventCard } from "@/components/events/event-card";
 
-export async function generateStaticParams() {
-  return events.map((e) => ({ slug: e.slug }));
-}
-
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const event = events.find((e) => e.slug === slug);
+  const event = await getEventBySlug(slug);
   if (!event) return {};
   return {
     title: event.title,
@@ -54,32 +47,30 @@ export default async function EventDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const event = events.find((e) => e.slug === slug);
-  if (!event) notFound();
-
   const session = await auth();
   const isLoggedIn = !!session?.user;
-  const favorited = session?.user ? (favoriteEventIds[session.user.id] ?? []).includes(event.id) : false;
-  const alreadyRegistered = session?.user
-    ? tickets.some((t) => t.eventId === event.id && t.userId === session.user.id && t.status !== "cancelled")
-    : false;
 
-  const eventCategories = categories.filter((c) => event.categoryIds.includes(c.id));
-  const eventSpeakers = speakers.filter((s) => event.speakerIds.includes(s.id));
-  const organizer = organizers.find((o) => o.id === event.organizerId);
+  const event = await getEventBySlug(slug);
+  if (!event) notFound();
+
+  const [allCategories, allSpeakers, organizer, favorited, activeTicket, relatedResult] = await Promise.all([
+    getAllCategories(),
+    getAllSpeakers(),
+    getOrganizerById(event.organizerId),
+    session?.user ? isFavorited(session.user.id, event.id) : Promise.resolve(false),
+    session?.user ? getActiveTicket(session.user.id, event.id) : Promise.resolve(null),
+    queryEvents({ category: event.categoryIds, perPage: 4 }),
+  ]);
+
+  const alreadyRegistered = !!activeTicket;
+  const eventCategories = allCategories.filter((c) => event.categoryIds.includes(c.id));
+  const eventSpeakers = allSpeakers.filter((s) => event.speakerIds.includes(s.id));
+  const relatedEvents = relatedResult.items.filter((e) => e.id !== event.id).slice(0, 3);
+
   const location =
     event.format === "virtual" ? "Virtual event" : [event.venueName, event.city, event.country].filter(Boolean).join(", ");
   const percentFull = Math.min(100, Math.round((event.registeredCount / event.capacity) * 100));
   const spotsLeft = Math.max(0, event.capacity - event.registeredCount);
-
-  const relatedEvents = events
-    .filter(
-      (e) =>
-        e.id !== event.id &&
-        e.status === "published" &&
-        e.categoryIds.some((c) => event.categoryIds.includes(c))
-    )
-    .slice(0, 3);
 
   return (
     <div>
@@ -138,7 +129,7 @@ export default async function EventDetailPage({
                 <h2 className="font-display text-xl font-medium">Schedule</h2>
                 <ol className="mt-4 space-y-0">
                   {event.schedule.map((item, idx) => {
-                    const itemSpeakers = speakers.filter((s) => item.speakerIds?.includes(s.id));
+                    const itemSpeakers = allSpeakers.filter((s) => item.speakerIds?.includes(s.id));
                     return (
                       <li key={item.id} className="relative flex gap-4 pb-8 last:pb-0">
                         <div className="flex flex-col items-center">
@@ -302,7 +293,7 @@ export default async function EventDetailPage({
                 <EventCard
                   key={e.id}
                   event={e}
-                  favorited={session?.user ? (favoriteEventIds[session.user.id] ?? []).includes(e.id) : false}
+                  favorited={false}
                   isLoggedIn={isLoggedIn}
                 />
               ))}

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Ticket, Heart, CalendarClock, ArrowRight } from "lucide-react";
 import { auth } from "@/lib/auth";
-import { events, tickets, favoriteEventIds, isUpcoming } from "@/lib/mock-data";
+import { getTicketsByUserId, getEventById, getFavoriteEventIds } from "@/lib/db/data";
 import { EventCard } from "@/components/events/event-card";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -15,14 +15,16 @@ export default async function DashboardOverviewPage() {
   if (!session?.user) redirect("/login");
   const userId = session.user.id;
 
-  const myTickets = tickets.filter((t) => t.userId === userId && t.status !== "cancelled");
-  const myEvents = myTickets
-    .map((t) => events.find((e) => e.id === t.eventId))
-    .filter((e): e is NonNullable<typeof e> => !!e);
-  const upcomingRegistered = myEvents.filter(isUpcoming).sort(
-    (a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
-  );
-  const favoriteIds = favoriteEventIds[userId] ?? [];
+  const [tickets, favoriteIds] = await Promise.all([
+    getTicketsByUserId(userId),
+    getFavoriteEventIds(userId),
+  ]);
+
+  const activeTickets = tickets.filter((t) => t.status !== "cancelled");
+  const events = (await Promise.all(activeTickets.map((t) => getEventById(t.eventId)))).filter(Boolean);
+  const upcomingRegistered = events
+    .filter((e) => e && new Date(e.startDate).getTime() >= Date.now())
+    .sort((a, b) => new Date(a!.startDate).getTime() - new Date(b!.startDate).getTime()) as NonNullable<typeof events[0]>[];
 
   return (
     <div className="space-y-10">
@@ -35,7 +37,7 @@ export default async function DashboardOverviewPage() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard label="Upcoming" value={upcomingRegistered.length} icon={CalendarClock} hint="Registered events" />
-        <StatCard label="Tickets" value={myTickets.length} icon={Ticket} hint="Confirmed & checked-in" />
+        <StatCard label="Tickets" value={activeTickets.length} icon={Ticket} hint="Confirmed & checked-in" />
         <StatCard label="Favorites" value={favoriteIds.length} icon={Heart} hint="Saved for later" />
       </div>
 

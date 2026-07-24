@@ -1,14 +1,15 @@
-import { events } from "@/lib/mock-data";
+import { getAllEvents, getAllCategories } from "@/lib/db/data";
 import { EventCard } from "@/components/events/event-card";
 import { SectionHeading } from "@/components/shared/section-heading";
 
-export function FeaturedEvents({
+export async function FeaturedEvents({
   favoriteIds,
   isLoggedIn,
 }: {
   favoriteIds: string[];
   isLoggedIn: boolean;
 }) {
+  const [events, categories] = await Promise.all([getAllEvents(), getAllCategories()]);
   const featured = events.filter((e) => e.featured && e.status === "published").slice(0, 3);
 
   return (
@@ -26,6 +27,7 @@ export function FeaturedEvents({
             event={event}
             favorited={favoriteIds.includes(event.id)}
             isLoggedIn={isLoggedIn}
+            categories={categories}
           />
         ))}
       </div>

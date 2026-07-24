@@ -1,10 +1,12 @@
-import { SectionHeading } from "@/components/shared/section-heading";
-import { organizers } from "@/lib/mock-data";
-import { BadgeCheck } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
+import Image from "next/image";
+import { BadgeCheck } from "lucide-react";
+import { getAllOrganizers } from "@/lib/db/data";
+import { SectionHeading } from "@/components/shared/section-heading";
 
-export function FeaturedOrganizers() {
+export async function FeaturedOrganizers() {
+  const organizers = await getAllOrganizers();
+
   return (
     <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16 bg-card/30 border-y border-border">
       <SectionHeading

@@ -8,6 +8,8 @@ const BlogPostSchema = new Schema(
     content: { type: String, required: true },
     coverImage: { type: String, required: true },
     authorId: { type: Schema.Types.ObjectId, ref: "User" },
+    authorName: { type: String },
+    authorImage: { type: String },
     tags: [{ type: String }],
     readTimeMinutes: { type: Number, default: 5 },
     publishedAt: { type: Date, default: Date.now },

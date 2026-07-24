@@ -4,13 +4,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Globe } from "lucide-react";
 import { auth } from "@/lib/auth";
-import { speakers, events, favoriteEventIds } from "@/lib/mock-data";
+import { getSpeakerBySlug, getEventById, getFavoriteEventIds } from "@/lib/db/data";
 import { EventCard } from "@/components/events/event-card";
 import { GithubIcon, XIcon } from "@/components/shared/brand-icons";
-
-export async function generateStaticParams() {
-  return speakers.map((s) => ({ slug: s.slug }));
-}
 
 export async function generateMetadata({
   params,
@@ -18,7 +14,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const speaker = speakers.find((s) => s.slug === slug);
+  const speaker = await getSpeakerBySlug(slug);
   if (!speaker) return {};
   return { title: speaker.name, description: speaker.bio };
 }
@@ -29,13 +25,18 @@ export default async function SpeakerDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const speaker = speakers.find((s) => s.slug === slug);
-  if (!speaker) notFound();
-
   const session = await auth();
   const isLoggedIn = !!session?.user;
-  const favoriteIds = session?.user ? favoriteEventIds[session.user.id] ?? [] : [];
-  const speakerEvents = events.filter((e) => speaker.eventIds.includes(e.id));
+
+  const [speaker, favoriteIds] = await Promise.all([
+    getSpeakerBySlug(slug),
+    session?.user ? getFavoriteEventIds(session.user.id) : Promise.resolve([]),
+  ]);
+  if (!speaker) notFound();
+
+  const speakerEvents = (
+    await Promise.all(speaker.eventIds.map((id) => getEventById(id)))
+  ).filter(Boolean) as Awaited<ReturnType<typeof getEventById>>[];
 
   return (
     <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-10">
@@ -80,7 +81,7 @@ export default async function SpeakerDetailPage({
         {speakerEvents.length > 0 ? (
           <div className="mt-5 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {speakerEvents.map((event) => (
-              <EventCard key={event.id} event={event} favorited={favoriteIds.includes(event.id)} isLoggedIn={isLoggedIn} />
+              <EventCard key={event!.id} event={event!} favorited={favoriteIds.includes(event!.id)} isLoggedIn={isLoggedIn} />
             ))}
           </div>
         ) : (

@@ -1,9 +1,10 @@
 import Link from "next/link";
 import Image from "next/image";
-import { speakers } from "@/lib/mock-data";
+import { getAllSpeakers } from "@/lib/db/data";
 import { SectionHeading } from "@/components/shared/section-heading";
 
-export function FeaturedSpeakers() {
+export async function FeaturedSpeakers() {
+  const speakers = await getAllSpeakers();
   const featured = speakers.slice(0, 6);
 
   return (

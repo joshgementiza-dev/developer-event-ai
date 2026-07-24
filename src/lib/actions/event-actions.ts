@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { events, getOrCreateOrganizerProfile, getOrganizerByOwnerId, slugify } from "@/lib/mock-data";
+import {
+  createEvent, updateEvent, deleteEvent, getEventById,
+  getOrCreateOrganizerProfile, getOrganizerByOwnerId, slugify, getAllEvents,
+} from "@/lib/db/data";
 import type { Event, EventFormat, EventType } from "@/types";
 
 export interface EventFormState {
@@ -22,12 +25,13 @@ function parseEventFields(formData: FormData) {
     title,
     tagline: String(formData.get("tagline") ?? "").trim(),
     description: String(formData.get("description") ?? "").trim(),
-    coverImage: String(formData.get("coverImage") ?? "").trim() ||
+    coverImage:
+      String(formData.get("coverImage") ?? "").trim() ||
       "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1200&q=80",
     categoryIds,
     type: String(formData.get("type") ?? "meetup") as EventType,
     format: String(formData.get("format") ?? "in-person") as EventFormat,
-    status: (String(formData.get("status") ?? "draft") as Event["status"]),
+    status: String(formData.get("status") ?? "draft") as Event["status"],
     startDate: String(formData.get("startDate") ?? ""),
     endDate: String(formData.get("endDate") ?? formData.get("startDate") ?? ""),
     timezone: String(formData.get("timezone") ?? "America/New_York").trim(),
@@ -64,13 +68,16 @@ export async function createEventAction(
     return { error: "Title and start date are required." };
   }
 
-  const organizer = getOrCreateOrganizerProfile(check.session.user.id, check.session.user.name ?? "New Organizer");
+  const organizer = await getOrCreateOrganizerProfile(
+    check.session.user.id,
+    check.session.user.name ?? "New Organizer"
+  );
 
   let slug = slugify(fields.title);
-  if (events.some((e) => e.slug === slug)) slug = `${slug}-${Date.now().toString(36)}`;
+  const allEvents = await getAllEvents();
+  if (allEvents.some((e) => e.slug === slug)) slug = `${slug}-${Date.now().toString(36)}`;
 
-  const event: Event = {
-    id: `ev-${Date.now()}`,
+  await createEvent({
     slug,
     ...fields,
     registeredCount: 0,
@@ -78,10 +85,8 @@ export async function createEventAction(
     speakerIds: [],
     schedule: [],
     featured: false,
-    createdAt: new Date().toISOString(),
-  };
+  });
 
-  events.push(event);
   revalidatePath("/organizer/events");
   revalidatePath("/events");
   redirect("/organizer/events");
@@ -95,10 +100,10 @@ export async function updateEventAction(
   const check = await requireOrganizer();
   if ("error" in check) return { error: "You must be an approved organizer to edit events." };
 
-  const event = events.find((e) => e.id === eventId);
+  const event = await getEventById(eventId);
   if (!event) return { error: "Event not found." };
 
-  const organizer = getOrganizerByOwnerId(check.session.user.id);
+  const organizer = await getOrganizerByOwnerId(check.session.user.id);
   const isOwner = organizer && event.organizerId === organizer.id;
   if (!isOwner && check.session.user.role !== "admin") {
     return { error: "You don't have permission to edit this event." };
@@ -109,7 +114,7 @@ export async function updateEventAction(
     return { error: "Title and start date are required." };
   }
 
-  Object.assign(event, fields);
+  await updateEvent(eventId, fields);
 
   revalidatePath("/organizer/events");
   revalidatePath(`/events/${event.slug}`);
@@ -121,17 +126,16 @@ export async function deleteEventAction(eventId: string) {
   const check = await requireOrganizer();
   if ("error" in check) return { error: check.error };
 
-  const idx = events.findIndex((e) => e.id === eventId);
-  if (idx === -1) return { error: "not-found" as const };
+  const event = await getEventById(eventId);
+  if (!event) return { error: "not-found" as const };
 
-  const event = events[idx];
-  const organizer = getOrganizerByOwnerId(check.session.user.id);
+  const organizer = await getOrganizerByOwnerId(check.session.user.id);
   const isOwner = organizer && event.organizerId === organizer.id;
   if (!isOwner && check.session.user.role !== "admin") {
     return { error: "forbidden" as const };
   }
 
-  events.splice(idx, 1);
+  await deleteEvent(eventId);
   revalidatePath("/organizer/events");
   revalidatePath("/events");
   return { success: true as const };
@@ -141,16 +145,16 @@ export async function toggleEventStatusAction(eventId: string, status: Event["st
   const check = await requireOrganizer();
   if ("error" in check) return { error: check.error };
 
-  const event = events.find((e) => e.id === eventId);
+  const event = await getEventById(eventId);
   if (!event) return { error: "not-found" as const };
 
-  const organizer = getOrganizerByOwnerId(check.session.user.id);
+  const organizer = await getOrganizerByOwnerId(check.session.user.id);
   const isOwner = organizer && event.organizerId === organizer.id;
   if (!isOwner && check.session.user.role !== "admin") {
     return { error: "forbidden" as const };
   }
 
-  event.status = status;
+  await updateEvent(eventId, { status });
   revalidatePath("/organizer/events");
   revalidatePath("/events");
   revalidatePath(`/events/${event.slug}`);

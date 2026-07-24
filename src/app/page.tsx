@@ -1,5 +1,5 @@
 import { auth } from "@/lib/auth";
-import { favoriteEventIds } from "@/lib/mock-data";
+import { getFavoriteEventIds } from "@/lib/db/data";
 import { Hero } from "@/components/home/hero";
 import { CategoriesGrid } from "@/components/home/categories-grid";
 import { FeaturedEvents } from "@/components/home/featured-events";
@@ -11,7 +11,7 @@ import { Newsletter } from "@/components/home/newsletter";
 export default async function Home() {
   const session = await auth();
   const isLoggedIn = !!session?.user;
-  const favoriteIds = session?.user ? favoriteEventIds[session.user.id] ?? [] : [];
+  const favoriteIds = session?.user ? await getFavoriteEventIds(session.user.id) : [];
 
   return (
     <>

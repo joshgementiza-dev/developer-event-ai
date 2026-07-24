@@ -4,15 +4,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BadgeCheck, Globe, MapPin, CalendarSearch } from "lucide-react";
 import { auth } from "@/lib/auth";
-import { organizers, favoriteEventIds } from "@/lib/mock-data";
+import { getOrganizerBySlug, getFavoriteEventIds } from "@/lib/db/data";
 import { queryEvents } from "@/lib/query-events";
 import { formatDateShort } from "@/lib/format";
 import { EventCard } from "@/components/events/event-card";
 import { EmptyState } from "@/components/shared/empty-state";
-
-export async function generateStaticParams() {
-  return organizers.map((o) => ({ slug: o.slug }));
-}
 
 export async function generateMetadata({
   params,
@@ -20,7 +16,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const organizer = organizers.find((o) => o.slug === slug);
+  const organizer = await getOrganizerBySlug(slug);
   if (!organizer) return {};
   return { title: organizer.name, description: organizer.description };
 }
@@ -31,13 +27,16 @@ export default async function OrganizerDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const organizer = organizers.find((o) => o.slug === slug);
-  if (!organizer) notFound();
-
   const session = await auth();
   const isLoggedIn = !!session?.user;
-  const favoriteIds = session?.user ? favoriteEventIds[session.user.id] ?? [] : [];
-  const { items } = queryEvents({ organizerId: organizer.id, perPage: 100 });
+
+  const [organizer, favoriteIds] = await Promise.all([
+    getOrganizerBySlug(slug),
+    session?.user ? getFavoriteEventIds(session.user.id) : Promise.resolve([]),
+  ]);
+  if (!organizer) notFound();
+
+  const { items } = await queryEvents({ organizerId: organizer.id, perPage: 100 });
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10">

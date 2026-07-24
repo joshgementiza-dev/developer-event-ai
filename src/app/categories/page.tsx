@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { categories } from "@/lib/mock-data";
+import { getAllCategories } from "@/lib/db/data";
 import { CategoryIcon } from "@/components/shared/category-icon";
 
 export const metadata: Metadata = {
@@ -8,7 +8,9 @@ export const metadata: Metadata = {
   description: "Browse developer events by category.",
 };
 
-export default function CategoriesPage() {
+export default async function CategoriesPage() {
+  const categories = await getAllCategories();
+
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10">
       <p className="font-mono-code text-xs uppercase tracking-wider text-primary">Browse</p>

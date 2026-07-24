@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { users } from "@/lib/mock-data";
+import { getAllUsers } from "@/lib/db/data";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import type { SidebarNavItem } from "@/components/dashboard/sidebar-nav";
 
@@ -9,6 +9,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!session?.user) redirect("/login");
   if (session.user.role !== "admin") redirect("/dashboard");
 
+  const users = await getAllUsers();
   const pendingApprovals = users.filter((u) => u.organizerStatus === "pending").length;
 
   const items: SidebarNavItem[] = [

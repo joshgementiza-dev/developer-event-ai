@@ -1,16 +1,17 @@
-import { events, isUpcoming } from "@/lib/mock-data";
+import { getAllEvents, getAllCategories } from "@/lib/db/data";
 import { EventCard } from "@/components/events/event-card";
 import { SectionHeading } from "@/components/shared/section-heading";
 
-export function UpcomingEvents({
+export async function UpcomingEvents({
   favoriteIds,
   isLoggedIn,
 }: {
   favoriteIds: string[];
   isLoggedIn: boolean;
 }) {
+  const [events, categories] = await Promise.all([getAllEvents(), getAllCategories()]);
   const upcoming = events
-    .filter((e) => e.status === "published" && isUpcoming(e))
+    .filter((e) => e.status === "published" && new Date(e.startDate).getTime() >= Date.now())
     .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime())
     .slice(0, 6);
 
@@ -29,6 +30,7 @@ export function UpcomingEvents({
             event={event}
             favorited={favoriteIds.includes(event.id)}
             isLoggedIn={isLoggedIn}
+            categories={categories}
           />
         ))}
       </div>

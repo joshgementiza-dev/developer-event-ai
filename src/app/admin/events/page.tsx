@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { events, organizers } from "@/lib/mock-data";
+import { getAllEvents, getOrganizerById } from "@/lib/db/data";
 import { formatDateShort, formatEventType, formatPrice } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -21,7 +21,16 @@ export default async function AdminEventsPage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
 
+  const events = await getAllEvents();
   const sorted = [...events].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+  const organizerNames = new Map<string, string>();
+  await Promise.all(
+    [...new Set(sorted.map((e) => e.organizerId))].map(async (id) => {
+      const org = await getOrganizerById(id);
+      if (org) organizerNames.set(id, org.name);
+    })
+  );
 
   return (
     <div>
@@ -42,32 +51,31 @@ export default async function AdminEventsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {sorted.map((event) => {
-              const organizer = organizers.find((o) => o.id === event.organizerId);
-              return (
-                <TableRow key={event.id}>
-                  <TableCell className="max-w-52 truncate font-medium">
-                    <Link href={`/events/${event.slug}`} className="hover:text-primary">
-                      {event.title}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="max-w-40 truncate text-muted-foreground">{organizer?.name ?? "—"}</TableCell>
-                  <TableCell className="text-muted-foreground">{formatEventType(event.type)}</TableCell>
-                  <TableCell className="font-mono-code text-xs text-muted-foreground">
-                    {formatDateShort(event.startDate)}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className={statusVariant[event.status]}>
-                      {event.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="font-mono-code text-xs">{formatPrice(event.price, event.currency)}</TableCell>
-                  <TableCell className="text-right">
-                    <EventRowActions event={event} />
-                  </TableCell>
-                </TableRow>
-              );
-            })}
+            {sorted.map((event) => (
+              <TableRow key={event.id}>
+                <TableCell className="max-w-52 truncate font-medium">
+                  <Link href={`/events/${event.slug}`} className="hover:text-primary">
+                    {event.title}
+                  </Link>
+                </TableCell>
+                <TableCell className="max-w-40 truncate text-muted-foreground">
+                  {organizerNames.get(event.organizerId) ?? "—"}
+                </TableCell>
+                <TableCell className="text-muted-foreground">{formatEventType(event.type)}</TableCell>
+                <TableCell className="font-mono-code text-xs text-muted-foreground">
+                  {formatDateShort(event.startDate)}
+                </TableCell>
+                <TableCell>
+                  <Badge variant="outline" className={statusVariant[event.status]}>
+                    {event.status}
+                  </Badge>
+                </TableCell>
+                <TableCell className="font-mono-code text-xs">{formatPrice(event.price, event.currency)}</TableCell>
+                <TableCell className="text-right">
+                  <EventRowActions event={event} />
+                </TableCell>
+              </TableRow>
+            ))}
           </TableBody>
         </Table>
       </div>

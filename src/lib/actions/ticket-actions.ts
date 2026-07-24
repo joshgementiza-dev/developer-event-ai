@@ -2,7 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
-import { events, tickets, notifications, getEventBySlug } from "@/lib/mock-data";
+import {
+  getEventBySlug, getActiveTicket, createTicket,
+  cancelTicket as cancelTicketDb, createNotification, updateEvent, getEventById,
+} from "@/lib/db/data";
 
 function generateTicketCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -13,40 +16,30 @@ function generateTicketCode() {
 
 export async function registerForEvent(eventSlug: string, tier = "General Admission") {
   const session = await auth();
-  if (!session?.user) {
-    return { error: "unauthenticated" as const };
-  }
+  if (!session?.user) return { error: "unauthenticated" as const };
 
-  const event = getEventBySlug(eventSlug);
+  const event = await getEventBySlug(eventSlug);
   if (!event) return { error: "not-found" as const };
 
-  const existing = tickets.find((t) => t.eventId === event.id && t.userId === session.user.id && t.status !== "cancelled");
+  const existing = await getActiveTicket(session.user.id, event.id);
   if (existing) return { error: "already-registered" as const, ticket: existing };
 
-  if (event.registeredCount >= event.capacity) {
-    return { error: "sold-out" as const };
-  }
+  if (event.registeredCount >= event.capacity) return { error: "sold-out" as const };
 
-  const ticket = {
-    id: `tk-${Date.now()}`,
+  const ticket = await createTicket({
     code: generateTicketCode(),
     eventId: event.id,
     userId: session.user.id,
-    status: "confirmed" as const,
     tier,
-    purchasedAt: new Date().toISOString(),
-  };
-  tickets.push(ticket);
-  event.registeredCount += 1;
+  });
 
-  notifications.unshift({
-    id: `n-${Date.now()}`,
+  await updateEvent(event.id, { registeredCount: event.registeredCount + 1 });
+
+  await createNotification({
     userId: session.user.id,
     title: "Ticket confirmed",
     message: `You're registered for ${event.title}.`,
-    read: false,
     type: "ticket",
-    createdAt: new Date().toISOString(),
   });
 
   revalidatePath(`/events/${eventSlug}`);
@@ -59,12 +52,16 @@ export async function cancelTicket(ticketId: string) {
   const session = await auth();
   if (!session?.user) return { error: "unauthenticated" as const };
 
-  const ticket = tickets.find((t) => t.id === ticketId && t.userId === session.user.id);
+  const { getTicketsByUserId } = await import("@/lib/db/data");
+  const tickets = await getTicketsByUserId(session.user.id);
+  const ticket = tickets.find((t) => t.id === ticketId);
   if (!ticket) return { error: "not-found" as const };
 
-  ticket.status = "cancelled";
-  const event = events.find((e) => e.id === ticket.eventId);
-  if (event) event.registeredCount = Math.max(0, event.registeredCount - 1);
+  const cancelled = await cancelTicketDb(ticketId, session.user.id);
+  if (!cancelled) return { error: "not-found" as const };
+
+  const event = await getEventById(ticket.eventId);
+  if (event) await updateEvent(event.id, { registeredCount: Math.max(0, event.registeredCount - 1) });
 
   revalidatePath("/dashboard/tickets");
   revalidatePath("/dashboard");

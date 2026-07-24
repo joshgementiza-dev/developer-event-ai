@@ -2,15 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CalendarSearch } from "lucide-react";
 import { auth } from "@/lib/auth";
-import { categories, favoriteEventIds } from "@/lib/mock-data";
+import { getCategoryBySlug, getFavoriteEventIds } from "@/lib/db/data";
 import { queryEvents } from "@/lib/query-events";
 import { EventCard } from "@/components/events/event-card";
 import { CategoryIcon } from "@/components/shared/category-icon";
 import { EmptyState } from "@/components/shared/empty-state";
-
-export async function generateStaticParams() {
-  return categories.map((c) => ({ slug: c.slug }));
-}
 
 export async function generateMetadata({
   params,
@@ -18,7 +14,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const category = categories.find((c) => c.slug === slug);
+  const category = await getCategoryBySlug(slug);
   if (!category) return {};
   return { title: category.name, description: category.description };
 }
@@ -29,14 +25,16 @@ export default async function CategoryDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const category = categories.find((c) => c.slug === slug);
-  if (!category) notFound();
-
   const session = await auth();
   const isLoggedIn = !!session?.user;
-  const favoriteIds = session?.user ? favoriteEventIds[session.user.id] ?? [] : [];
 
-  const { items } = queryEvents({ category: [category.id], perPage: 100 });
+  const [category, favoriteIds] = await Promise.all([
+    getCategoryBySlug(slug),
+    session?.user ? getFavoriteEventIds(session.user.id) : Promise.resolve([]),
+  ]);
+  if (!category) notFound();
+
+  const { items } = await queryEvents({ category: [category.id], perPage: 100 });
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10">

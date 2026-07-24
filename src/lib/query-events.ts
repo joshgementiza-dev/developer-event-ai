@@ -1,7 +1,10 @@
-import { events } from "@/lib/mock-data";
+import { Types } from "mongoose";
+import { connectToDatabase } from "@/lib/db/connect";
+import EventModel from "@/lib/db/models/Event";
 import type { Event, EventFormat, EventType } from "@/types";
-
-export type EventSort = "date-asc" | "price-asc" | "price-desc" | "popularity";
+import type { EventSort } from "@/lib/event-query-params";
+export type { EventSort } from "@/lib/event-query-params";
+export { parseListParam } from "@/lib/event-query-params";
 
 export interface EventQueryParams {
   q?: string;
@@ -16,13 +19,52 @@ export interface EventQueryParams {
   perPage?: number;
 }
 
-export function parseListParam(value: string | string[] | undefined): string[] {
-  if (!value) return [];
-  const raw = Array.isArray(value) ? value.join(",") : value;
-  return raw.split(",").filter(Boolean);
+function docToEvent(doc: any): Event {
+  return {
+    id: doc._id.toString(),
+    slug: doc.slug,
+    title: doc.title,
+    tagline: doc.tagline,
+    description: doc.description,
+    coverImage: doc.coverImage,
+    categoryIds: (doc.categoryIds ?? []).map((id: any) => id.toString()),
+    type: doc.type,
+    format: doc.format,
+    status: doc.status,
+    startDate: doc.startDate instanceof Date ? doc.startDate.toISOString() : doc.startDate,
+    endDate: doc.endDate instanceof Date ? doc.endDate.toISOString() : doc.endDate,
+    timezone: doc.timezone,
+    venueName: doc.venueName ?? undefined,
+    venueAddress: doc.venueAddress ?? undefined,
+    city: doc.city ?? undefined,
+    country: doc.country ?? undefined,
+    virtualUrl: doc.virtualUrl ?? undefined,
+    price: doc.price ?? 0,
+    currency: doc.currency ?? "USD",
+    capacity: doc.capacity,
+    registeredCount: doc.registeredCount ?? 0,
+    organizerId: doc.organizerId?.toString() ?? "",
+    speakerIds: (doc.speakerIds ?? []).map((id: any) => id.toString()),
+    schedule: (doc.schedule ?? []).map((item: any) => ({
+      id: item._id?.toString() ?? "",
+      time: item.time,
+      title: item.title,
+      description: item.description ?? undefined,
+      speakerIds: (item.speakerIds ?? []).map((id: any) => id.toString()),
+    })),
+    tags: doc.tags ?? [],
+    featured: doc.featured ?? false,
+    createdAt: doc.createdAt instanceof Date ? doc.createdAt.toISOString() : (doc.createdAt ?? new Date().toISOString()),
+  };
 }
 
-export function queryEvents(params: EventQueryParams) {
+function toOid(id: string): Types.ObjectId | null {
+  try { return new Types.ObjectId(id); } catch { return null; }
+}
+
+export async function queryEvents(params: EventQueryParams) {
+  await connectToDatabase();
+
   const {
     q,
     category = [],
@@ -36,64 +78,53 @@ export function queryEvents(params: EventQueryParams) {
     perPage = 9,
   } = params;
 
-  let results: Event[] = events.filter((e) => e.status === "published");
+  // Build filter
+  const filter: any = { status: "published" };
 
   if (q) {
-    const needle = q.toLowerCase();
-    results = results.filter(
-      (e) =>
-        e.title.toLowerCase().includes(needle) ||
-        e.tagline.toLowerCase().includes(needle) ||
-        e.city?.toLowerCase().includes(needle) ||
-        e.tags.some((t) => t.toLowerCase().includes(needle))
-    );
+    const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+    filter.$or = [
+      { title: regex },
+      { tagline: regex },
+      { city: regex },
+      { tags: regex },
+    ];
   }
 
   if (category.length) {
-    results = results.filter((e) => e.categoryIds.some((c) => category.includes(c)));
+    const catOids = category.map(toOid).filter(Boolean);
+    if (catOids.length) filter.categoryIds = { $in: catOids };
   }
 
-  if (type.length) {
-    results = results.filter((e) => type.includes(e.type as EventType));
-  }
+  if (type.length) filter.type = { $in: type as EventType[] };
+  if (format.length) filter.format = { $in: format as EventFormat[] };
 
-  if (format.length) {
-    results = results.filter((e) => format.includes(e.format as EventFormat));
-  }
+  if (price === "free") filter.price = 0;
+  else if (price === "paid") filter.price = { $gt: 0 };
 
-  if (price === "free") {
-    results = results.filter((e) => e.price === 0);
-  } else if (price === "paid") {
-    results = results.filter((e) => e.price > 0);
-  }
-
-  if (featured) {
-    results = results.filter((e) => e.featured);
-  }
+  if (featured) filter.featured = true;
 
   if (organizerId) {
-    results = results.filter((e) => e.organizerId === organizerId);
+    const oid = toOid(organizerId);
+    if (oid) filter.organizerId = oid;
   }
 
-  results = [...results].sort((a, b) => {
-    switch (sort) {
-      case "price-asc":
-        return a.price - b.price;
-      case "price-desc":
-        return b.price - a.price;
-      case "popularity":
-        return b.registeredCount - a.registeredCount;
-      case "date-asc":
-      default:
-        return new Date(a.startDate).getTime() - new Date(b.startDate).getTime();
-    }
-  });
+  // Sort
+  const sortMap: Record<EventSort, any> = {
+    "date-asc": { startDate: 1 },
+    "price-asc": { price: 1 },
+    "price-desc": { price: -1 },
+    "popularity": { registeredCount: -1 },
+  };
+  const sortObj = sortMap[sort] ?? { startDate: 1 };
 
-  const total = results.length;
+  const total = await EventModel.countDocuments(filter);
   const totalPages = Math.max(1, Math.ceil(total / perPage));
   const safePage = Math.min(Math.max(1, page), totalPages);
-  const start = (safePage - 1) * perPage;
-  const items = results.slice(start, start + perPage);
+  const skip = (safePage - 1) * perPage;
+
+  const docs = await EventModel.find(filter).sort(sortObj).skip(skip).limit(perPage).lean();
+  const items = docs.map(docToEvent);
 
   return { items, total, totalPages, page: safePage };
 }

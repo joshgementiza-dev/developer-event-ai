@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Users } from "lucide-react";
 import { auth } from "@/lib/auth";
-import { events, getOrganizerByOwnerId, getUserById, attendeesByEvent, tickets } from "@/lib/mock-data";
+import { getOrganizerByOwnerId, getEventsByOrganizerId, getTicketsByEventId, getUserById } from "@/lib/db/data";
 import { formatDateShort } from "@/lib/format";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -27,34 +27,30 @@ export default async function AttendeesPage({
   const session = await auth();
   if (!session?.user) redirect("/login");
 
-  const organizer = getOrganizerByOwnerId(session.user.id);
-  const myEvents = organizer ? events.filter((e) => e.organizerId === organizer.id) : [];
+  const organizer = await getOrganizerByOwnerId(session.user.id);
+  const myEvents = organizer ? await getEventsByOrganizerId(organizer.id) : [];
 
   const { eventId } = await searchParams;
   const activeEventId = eventId ?? myEvents[0]?.id;
   const activeEvent = myEvents.find((e) => e.id === activeEventId);
 
-  const seeded = activeEvent ? attendeesByEvent[activeEvent.id] ?? [] : [];
-  const fromTickets = activeEvent
-    ? tickets
-        .filter((t) => t.eventId === activeEvent.id)
-        .filter((t) => !seeded.some((s) => s.ticketId === t.id))
-        .map((t) => {
-          const user = getUserById(t.userId);
-          return {
-            ticketId: t.id,
-            userId: t.userId,
-            name: user?.name ?? "Unknown",
-            email: user?.email ?? "",
-            image: user?.image,
-            status: t.status,
-            registeredAt: t.purchasedAt,
-          };
-        })
-    : [];
-  const attendees = [...seeded, ...fromTickets].sort(
-    (a, b) => new Date(b.registeredAt).getTime() - new Date(a.registeredAt).getTime()
-  );
+  const tickets = activeEvent ? await getTicketsByEventId(activeEvent.id) : [];
+  const attendees = (
+    await Promise.all(
+      tickets.map(async (t) => {
+        const user = await getUserById(t.userId);
+        return {
+          ticketId: t.id,
+          userId: t.userId,
+          name: user?.name ?? "Unknown",
+          email: user?.email ?? "",
+          image: user?.image,
+          status: t.status,
+          registeredAt: t.purchasedAt,
+        };
+      })
+    )
+  ).sort((a, b) => new Date(b.registeredAt).getTime() - new Date(a.registeredAt).getTime());
 
   return (
     <div>

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CalendarPlus, ListChecks } from "lucide-react";
 import { auth } from "@/lib/auth";
-import { events, getOrganizerByOwnerId } from "@/lib/mock-data";
+import { getOrganizerByOwnerId, getEventsByOrganizerId } from "@/lib/db/data";
 import { formatDateShort, formatEventType, formatPrice } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,11 +24,11 @@ export default async function OrganizerEventsPage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
 
-  const organizer = getOrganizerByOwnerId(session.user.id);
+  const organizer = await getOrganizerByOwnerId(session.user.id);
   const myEvents = organizer
-    ? events
-        .filter((e) => e.organizerId === organizer.id)
-        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    ? (await getEventsByOrganizerId(organizer.id)).sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      )
     : [];
 
   return (

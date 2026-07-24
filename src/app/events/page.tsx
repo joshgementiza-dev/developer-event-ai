@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CalendarSearch } from "lucide-react";
 import { auth } from "@/lib/auth";
-import { categories, favoriteEventIds } from "@/lib/mock-data";
+import { getAllCategories, getFavoriteEventIds } from "@/lib/db/data";
 import { queryEvents, parseListParam, type EventSort } from "@/lib/query-events";
 import { EventCard } from "@/components/events/event-card";
 import { EventFilters } from "@/components/events/event-filters";
@@ -24,20 +24,23 @@ export default async function EventsPage({
   const sp = await searchParams;
   const session = await auth();
   const isLoggedIn = !!session?.user;
-  const favoriteIds = session?.user ? favoriteEventIds[session.user.id] ?? [] : [];
 
   const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
-  const { items, total, totalPages, page } = queryEvents({
-    q: first(sp.q),
-    category: parseListParam(sp.category),
-    type: parseListParam(sp.type),
-    format: parseListParam(sp.format),
-    price: (first(sp.price) as "all" | "free" | "paid") ?? "all",
-    featured: first(sp.featured) === "true",
-    sort: (first(sp.sort) as EventSort) ?? "date-asc",
-    page: Number(first(sp.page) ?? 1),
-  });
+  const [{ items, total, totalPages, page }, categories, favoriteIds] = await Promise.all([
+    queryEvents({
+      q: first(sp.q),
+      category: parseListParam(sp.category),
+      type: parseListParam(sp.type),
+      format: parseListParam(sp.format),
+      price: (first(sp.price) as "all" | "free" | "paid") ?? "all",
+      featured: first(sp.featured) === "true",
+      sort: (first(sp.sort) as EventSort) ?? "date-asc",
+      page: Number(first(sp.page) ?? 1),
+    }),
+    getAllCategories(),
+    session?.user ? getFavoriteEventIds(session.user.id) : Promise.resolve([]),
+  ]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10">
@@ -70,6 +73,7 @@ export default async function EventsPage({
                     event={event}
                     favorited={favoriteIds.includes(event.id)}
                     isLoggedIn={isLoggedIn}
+                    categories={categories}
                   />
                 ))}
               </div>

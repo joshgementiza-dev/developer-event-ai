@@ -1,7 +1,7 @@
 "use client";
 
 import { toast } from "sonner";
-import { DEMO_PASSWORD } from "@/lib/mock-auth-store";
+import { DEMO_PASSWORD } from "@/lib/demo-password";
 
 const demoAccounts = [
   { role: "Developer", email: "developer@devevents.dev" },

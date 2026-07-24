@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { users } from "@/lib/mock-data";
+import { getAllUsers } from "@/lib/db/data";
 import { formatDateShort } from "@/lib/format";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +21,7 @@ export default async function AdminUsersPage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
 
+  const users = await getAllUsers();
   const sorted = [...users].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   return (

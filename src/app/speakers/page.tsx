@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { speakers } from "@/lib/mock-data";
+import { getAllSpeakers } from "@/lib/db/data";
 import { GithubIcon, XIcon } from "@/components/shared/brand-icons";
 
 export const metadata: Metadata = {
@@ -9,7 +9,9 @@ export const metadata: Metadata = {
   description: "Meet the engineers and researchers speaking at DevEvents.",
 };
 
-export default function SpeakersPage() {
+export default async function SpeakersPage() {
+  const speakers = await getAllSpeakers();
+
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10">
       <p className="font-mono-code text-xs uppercase tracking-wider text-primary">Community</p>

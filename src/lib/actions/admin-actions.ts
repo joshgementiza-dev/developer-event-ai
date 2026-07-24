@@ -2,7 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
-import { categories, events, getUserById, slugify } from "@/lib/mock-data";
+import {
+  getUserById, updateUser, getAllEvents,
+  createCategory, deleteCategory, slugify,
+} from "@/lib/db/data";
 import type { UserRole } from "@/types";
 
 async function requireAdmin() {
@@ -17,11 +20,10 @@ export async function approveOrganizerAction(userId: string) {
   const check = await requireAdmin();
   if ("error" in check) return check;
 
-  const user = getUserById(userId);
+  const user = await getUserById(userId);
   if (!user) return { error: "not-found" as const };
 
-  user.organizerStatus = "approved";
-  user.role = "organizer";
+  await updateUser(userId, { organizerStatus: "approved", role: "organizer" });
 
   revalidatePath("/admin/organizers");
   revalidatePath("/admin/users");
@@ -32,10 +34,10 @@ export async function rejectOrganizerAction(userId: string) {
   const check = await requireAdmin();
   if ("error" in check) return check;
 
-  const user = getUserById(userId);
+  const user = await getUserById(userId);
   if (!user) return { error: "not-found" as const };
 
-  user.organizerStatus = "rejected";
+  await updateUser(userId, { organizerStatus: "rejected" });
 
   revalidatePath("/admin/organizers");
   revalidatePath("/admin/users");
@@ -46,12 +48,15 @@ export async function setUserRoleAction(userId: string, role: UserRole) {
   const check = await requireAdmin();
   if ("error" in check) return check;
 
-  const user = getUserById(userId);
+  const user = await getUserById(userId);
   if (!user) return { error: "not-found" as const };
 
-  user.role = role;
-  if (role === "organizer" && user.organizerStatus !== "approved") user.organizerStatus = "approved";
+  const update: Parameters<typeof updateUser>[1] = { role };
+  if (role === "organizer" && user.organizerStatus !== "approved") {
+    update.organizerStatus = "approved";
+  }
 
+  await updateUser(userId, update);
   revalidatePath("/admin/users");
   return { success: true as const };
 }
@@ -69,9 +74,11 @@ export async function createCategoryAction(
   if (!name) return { error: "Name is required." };
 
   let slug = slugify(name);
-  if (categories.some((c) => c.slug === slug)) slug = `${slug}-${Date.now().toString(36)}`;
+  const { getAllCategories } = await import("@/lib/db/data");
+  const existing = await getAllCategories();
+  if (existing.some((c) => c.slug === slug)) slug = `${slug}-${Date.now().toString(36)}`;
 
-  categories.push({ id: `c-${Date.now()}`, slug, name, description, icon, eventCount: 0 });
+  await createCategory({ slug, name, description, icon });
 
   revalidatePath("/admin/categories");
   revalidatePath("/categories");
@@ -82,12 +89,12 @@ export async function deleteCategoryAction(categoryId: string) {
   const check = await requireAdmin();
   if ("error" in check) return check;
 
-  const inUse = events.some((e) => e.categoryIds.includes(categoryId));
+  const allEvents = await getAllEvents();
+  const inUse = allEvents.some((e) => e.categoryIds.includes(categoryId));
   if (inUse) return { error: "in-use" as const };
 
-  const idx = categories.findIndex((c) => c.id === categoryId);
-  if (idx === -1) return { error: "not-found" as const };
-  categories.splice(idx, 1);
+  const deleted = await deleteCategory(categoryId);
+  if (!deleted) return { error: "not-found" as const };
 
   revalidatePath("/admin/categories");
   revalidatePath("/categories");

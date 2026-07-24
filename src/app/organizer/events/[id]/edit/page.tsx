@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { events, getOrganizerByOwnerId } from "@/lib/mock-data";
+import { getEventById, getOrganizerByOwnerId, getAllCategories } from "@/lib/db/data";
 import { EventForm } from "@/components/organizer/event-form";
 import { updateEventAction } from "@/lib/actions/event-actions";
 
@@ -16,10 +16,13 @@ export default async function EditEventPage({
   const session = await auth();
   if (!session?.user) redirect("/login");
 
-  const event = events.find((e) => e.id === id);
+  const [event, organizer, categories] = await Promise.all([
+    getEventById(id),
+    getOrganizerByOwnerId(session.user.id),
+    getAllCategories(),
+  ]);
   if (!event) notFound();
 
-  const organizer = getOrganizerByOwnerId(session.user.id);
   const isOwner = organizer && event.organizerId === organizer.id;
   if (!isOwner && session.user.role !== "admin") redirect("/organizer/events");
 
@@ -31,7 +34,7 @@ export default async function EditEventPage({
       <p className="mt-1 text-sm text-muted-foreground">{event.title}</p>
 
       <div className="mt-6">
-        <EventForm action={boundAction} event={event} submitLabel="Save changes" />
+        <EventForm action={boundAction} event={event} submitLabel="Save changes" categories={categories} />
       </div>
     </div>
   );

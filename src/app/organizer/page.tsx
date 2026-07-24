@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CalendarDays, Users, DollarSign, TrendingUp } from "lucide-react";
 import { auth } from "@/lib/auth";
-import { events, getOrganizerByOwnerId } from "@/lib/mock-data";
+import { getOrganizerByOwnerId, getEventsByOrganizerId } from "@/lib/db/data";
 import { formatPrice } from "@/lib/format";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { RegistrationsChart } from "@/components/organizer/registrations-chart";
@@ -15,8 +15,8 @@ export default async function OrganizerOverviewPage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
 
-  const organizer = getOrganizerByOwnerId(session.user.id);
-  const myEvents = organizer ? events.filter((e) => e.organizerId === organizer.id) : [];
+  const organizer = await getOrganizerByOwnerId(session.user.id);
+  const myEvents = organizer ? await getEventsByOrganizerId(organizer.id) : [];
   const published = myEvents.filter((e) => e.status === "published");
   const totalAttendees = myEvents.reduce((sum, e) => sum + e.registeredCount, 0);
   const revenue = myEvents.reduce((sum, e) => sum + e.registeredCount * e.price, 0);

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { BadgeCheck } from "lucide-react";
-import { organizers } from "@/lib/mock-data";
+import { getAllOrganizers } from "@/lib/db/data";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
@@ -10,7 +10,9 @@ export const metadata: Metadata = {
   description: "Communities and companies publishing events on DevEvents.",
 };
 
-export default function OrganizersPage() {
+export default async function OrganizersPage() {
+  const organizers = await getAllOrganizers();
+
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10">
       <div className="flex flex-col items-start justify-between gap-4 border-b border-border pb-8 sm:flex-row sm:items-end">

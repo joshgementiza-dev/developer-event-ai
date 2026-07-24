@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
 import { Users, CalendarDays, ShieldCheck, Tags } from "lucide-react";
-import { categories, events, users } from "@/lib/mock-data";
+import { getAllUsers, getAllEvents, getAllCategories } from "@/lib/db/data";
 import { StatCard } from "@/components/dashboard/stat-card";
 
 export const metadata: Metadata = { title: "Admin overview" };
 
-export default function AdminOverviewPage() {
+export default async function AdminOverviewPage() {
+  const [users, events, categories] = await Promise.all([
+    getAllUsers(),
+    getAllEvents(),
+    getAllCategories(),
+  ]);
+
   const pending = users.filter((u) => u.organizerStatus === "pending").length;
   const published = events.filter((e) => e.status === "published").length;
 

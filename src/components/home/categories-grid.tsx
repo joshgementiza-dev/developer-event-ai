@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { categories } from "@/lib/mock-data";
+import { getAllCategories } from "@/lib/db/data";
 import { CategoryIcon } from "@/components/shared/category-icon";
 import { SectionHeading } from "@/components/shared/section-heading";
 
-export function CategoriesGrid() {
+export async function CategoriesGrid() {
+  const categories = await getAllCategories();
+
   return (
     <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16">
       <SectionHeading

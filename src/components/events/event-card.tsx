@@ -1,11 +1,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import { MapPin, Calendar, Wifi } from "lucide-react";
-import type { Event } from "@/types";
+import type { Event, Category } from "@/types";
 import { Badge } from "@/components/ui/badge";
 import { FavoriteButton } from "@/components/events/favorite-button";
 import { formatDateRange, formatPrice, formatEventType } from "@/lib/format";
-import { categories } from "@/lib/mock-data";
 
 const typeAccent: Record<Event["type"], string> = {
   conference: "text-chart-1",
@@ -19,10 +18,12 @@ export function EventCard({
   event,
   favorited = false,
   isLoggedIn = false,
+  categories = [],
 }: {
   event: Event;
   favorited?: boolean;
   isLoggedIn?: boolean;
+  categories?: Category[];
 }) {
   const category = categories.find((c) => event.categoryIds.includes(c.id));
   const location =

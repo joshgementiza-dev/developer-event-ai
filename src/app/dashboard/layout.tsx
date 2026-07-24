@@ -1,13 +1,11 @@
 import { auth } from "@/lib/auth";
-import { notifications } from "@/lib/mock-data";
+import { getUnreadCount } from "@/lib/db/data";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import type { SidebarNavItem } from "@/components/dashboard/sidebar-nav";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
-  const unread = session?.user
-    ? notifications.filter((n) => n.userId === session.user.id && !n.read).length
-    : 0;
+  const unread = session?.user ? await getUnreadCount(session.user.id) : 0;
 
   const items: SidebarNavItem[] = [
     { href: "/dashboard", label: "Overview", icon: "LayoutDashboard", exact: true },

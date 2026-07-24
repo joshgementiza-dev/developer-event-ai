@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { blogPosts } from "@/lib/mock-data";
+import { getAllBlogPosts } from "@/lib/db/data";
 import { formatDateShort } from "@/lib/format";
 
 export const metadata: Metadata = {
@@ -9,7 +9,8 @@ export const metadata: Metadata = {
   description: "Writing on organizing, speaking, and attending developer events.",
 };
 
-export default function BlogPage() {
+export default async function BlogPage() {
+  const blogPosts = await getAllBlogPosts();
   const [featured, ...rest] = blogPosts;
 
   return (

@@ -2,8 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Loader2 } from "lucide-react";
-import type { Event } from "@/types";
-import { categories } from "@/lib/mock-data";
+import type { Event, Category } from "@/types";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -30,10 +29,12 @@ export function EventForm({
   action,
   event,
   submitLabel,
+  categories = [],
 }: {
   action: (state: EventFormState, formData: FormData) => Promise<EventFormState>;
   event?: Event;
   submitLabel: string;
+  categories?: Category[];
 }) {
   const [state, formAction, isPending] = useActionState(action, {});
   const [format, setFormat] = useState(event?.format ?? "in-person");

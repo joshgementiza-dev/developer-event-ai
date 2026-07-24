@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Ticket as TicketIcon } from "lucide-react";
 import { auth } from "@/lib/auth";
-import { events, tickets } from "@/lib/mock-data";
+import { getTicketsByUserId, getEventById } from "@/lib/db/data";
 import { TicketRow } from "@/components/dashboard/ticket-row";
 import { EmptyState } from "@/components/shared/empty-state";
 
@@ -13,9 +13,10 @@ export default async function TicketsPage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
 
-  const myTickets = tickets
-    .filter((t) => t.userId === session.user.id)
-    .sort((a, b) => new Date(b.purchasedAt).getTime() - new Date(a.purchasedAt).getTime());
+  const tickets = await getTicketsByUserId(session.user.id);
+  const withEvents = await Promise.all(
+    tickets.map(async (ticket) => ({ ticket, event: await getEventById(ticket.eventId) }))
+  );
 
   return (
     <div>
@@ -23,9 +24,8 @@ export default async function TicketsPage() {
       <p className="mt-1 text-sm text-muted-foreground">Every event you&apos;ve registered for.</p>
 
       <div className="mt-6 space-y-3">
-        {myTickets.length > 0 ? (
-          myTickets.map((ticket) => {
-            const event = events.find((e) => e.id === ticket.eventId);
+        {withEvents.length > 0 ? (
+          withEvents.map(({ ticket, event }) => {
             if (!event) return null;
             return <TicketRow key={ticket.id} ticket={ticket} event={event} />;
           })

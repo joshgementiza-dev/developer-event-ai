@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Terminal } from "lucide-react";
-import { categories } from "@/lib/mock-data";
+import { getAllCategories } from "@/lib/db/data";
 import { GithubIcon, XIcon, LinkedinIcon } from "@/components/shared/brand-icons";
 
 const productLinks = [
@@ -16,7 +16,9 @@ const resourceLinks = [
   { href: "/login", label: "Sign in" },
 ];
 
-export function Footer() {
+export async function Footer() {
+  const categories = await getAllCategories();
+
   return (
     <footer className="border-t border-border bg-card/40 mt-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-14">

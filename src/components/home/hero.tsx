@@ -1,8 +1,9 @@
 import { HeroSearch } from "@/components/home/hero-search";
-import { events } from "@/lib/mock-data";
+import { getAllEvents } from "@/lib/db/data";
 import { formatCompactNumber } from "@/lib/format";
 
-export function Hero() {
+export async function Hero() {
+  const events = await getAllEvents();
   const upcoming = events.filter((e) => e.status === "published").length;
   const attendees = events.reduce((sum, e) => sum + e.registeredCount, 0);
 

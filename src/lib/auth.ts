@@ -1,13 +1,11 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import { findUserByEmail, verifyPassword } from "@/lib/mock-auth-store";
+import { authConfig } from "./auth.config";
+import { getUserByEmail, getUserPasswordHash } from "./db/data";
+import bcrypt from "bcryptjs";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  trustHost: true,
-  session: { strategy: "jwt" },
-  pages: {
-    signIn: "/login",
-  },
+  ...authConfig,
   providers: [
     Credentials({
       name: "Credentials",
@@ -20,9 +18,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const password = credentials?.password as string | undefined;
         if (!email || !password) return null;
 
-        const user = findUserByEmail(email);
+        const user = await getUserByEmail(email);
         if (!user) return null;
-        if (!verifyPassword(email, password)) return null;
+
+        const hash = await getUserPasswordHash(email);
+        if (!hash) return null;
+        const valid = await bcrypt.compare(password, hash);
+        if (!valid) return null;
 
         return {
           id: user.id,
@@ -34,32 +36,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         };
       },
     }),
-    // Google and GitHub are wired for the UI (see /login) but not yet
-    // active — set AUTH_GOOGLE_ID/SECRET and AUTH_GITHUB_ID/SECRET, then
-    // uncomment below, to enable them.
     // Google({ clientId: process.env.AUTH_GOOGLE_ID, clientSecret: process.env.AUTH_GOOGLE_SECRET }),
     // GitHub({ clientId: process.env.AUTH_GITHUB_ID, clientSecret: process.env.AUTH_GITHUB_SECRET }),
   ],
-  callbacks: {
-    jwt({ token, user }) {
-      if (user) {
-        token.id = user.id as string;
-        token.role = user.role as string;
-        token.organizerStatus = user.organizerStatus as string;
-      }
-      return token;
-    },
-    session({ session, token }) {
-      if (session.user) {
-        session.user.id = token.id as string;
-        session.user.role = token.role as "developer" | "organizer" | "admin";
-        session.user.organizerStatus = token.organizerStatus as
-          | "none"
-          | "pending"
-          | "approved"
-          | "rejected";
-      }
-      return session;
-    },
-  },
 });

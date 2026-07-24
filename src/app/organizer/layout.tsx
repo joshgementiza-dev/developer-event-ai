@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { getOrCreateOrganizerProfile } from "@/lib/mock-data";
+import { getOrCreateOrganizerProfile } from "@/lib/db/data";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import type { SidebarNavItem } from "@/components/dashboard/sidebar-nav";
 
@@ -18,7 +18,7 @@ export default async function OrganizerLayout({ children }: { children: React.Re
     redirect("/dashboard");
   }
 
-  getOrCreateOrganizerProfile(session.user.id, session.user.name ?? "Organizer");
+  await getOrCreateOrganizerProfile(session.user.id, session.user.name ?? "Organizer");
 
   return (
     <DashboardShell items={items} eyebrow="Organizer console">

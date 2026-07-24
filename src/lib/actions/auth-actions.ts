@@ -48,7 +48,7 @@ export async function registerAction(
     return { error: "Fill in your name, email, and a password of at least 8 characters." };
   }
 
-  const result = registerUser({ name, email, password });
+  const result = await registerUser({ name, email, password });
   if ("error" in result) {
     return { error: result.error };
   }

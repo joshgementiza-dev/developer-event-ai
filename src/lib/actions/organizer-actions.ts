@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
-import { getUserById } from "@/lib/mock-data";
+import { getUserById, updateUser } from "@/lib/db/data";
 
 export interface OrganizerApplicationState {
   error?: string;
@@ -16,12 +16,12 @@ export async function applyAsOrganizer(
   const session = await auth();
   if (!session?.user) return { error: "You must be logged in." };
 
-  const user = getUserById(session.user.id);
+  const user = await getUserById(session.user.id);
   if (!user) return { error: "User not found." };
   if (user.organizerStatus === "pending") return { error: "Your application is already under review." };
   if (user.organizerStatus === "approved") return { error: "You're already an approved organizer." };
 
-  user.organizerStatus = "pending";
+  await updateUser(session.user.id, { organizerStatus: "pending" });
 
   revalidatePath("/dashboard/organizer-application");
   revalidatePath("/dashboard");

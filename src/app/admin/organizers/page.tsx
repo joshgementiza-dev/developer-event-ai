@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { auth } from "@/lib/auth";
-import { users } from "@/lib/mock-data";
+import { getAllUsers } from "@/lib/db/data";
 import { formatDateShort } from "@/lib/format";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +15,7 @@ export default async function AdminOrganizersPage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
 
+  const users = await getAllUsers();
   const pending = users.filter((u) => u.organizerStatus === "pending");
   const resolved = users.filter((u) => u.organizerStatus === "approved" || u.organizerStatus === "rejected");
 
