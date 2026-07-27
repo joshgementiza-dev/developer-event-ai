@@ -64,6 +64,7 @@ export interface Event {
   schedule: EventScheduleItem[];
   tags: string[];
   featured: boolean;
+  waitlistUserIds?: string[];
   createdAt: string;
 }
 

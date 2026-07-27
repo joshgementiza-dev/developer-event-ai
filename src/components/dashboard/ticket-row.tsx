@@ -34,7 +34,9 @@ export function TicketRow({ ticket, event }: { ticket: Ticket; event: Event }) {
         <p className="mt-0.5 text-xs text-muted-foreground">
           {formatDateShort(event.startDate)} · {ticket.tier}
         </p>
-        <p className="mt-1 font-mono-code text-xs text-muted-foreground">{ticket.code}</p>
+        <Link href={`/dashboard/tickets/${ticket.id}`} className="mt-1 font-mono-code text-xs text-muted-foreground hover:text-primary transition-colors">
+          {ticket.code} →
+        </Link>
       </div>
 
       <div className="flex items-center gap-3">

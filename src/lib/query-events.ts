@@ -54,6 +54,7 @@ function docToEvent(doc: any): Event {
     })),
     tags: doc.tags ?? [],
     featured: doc.featured ?? false,
+    waitlistUserIds: (doc.waitlistUserIds ?? []).map((id: any) => id.toString()),
     createdAt: doc.createdAt instanceof Date ? doc.createdAt.toISOString() : (doc.createdAt ?? new Date().toISOString()),
   };
 }

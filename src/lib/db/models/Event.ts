@@ -50,6 +50,7 @@ const EventSchema = new Schema(
     schedule: [ScheduleItemSchema],
     tags: [{ type: String }],
     featured: { type: Boolean, default: false },
+    waitlistUserIds: [{ type: Schema.Types.ObjectId, ref: "User" }],
   },
   { timestamps: true }
 );

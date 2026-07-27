@@ -89,6 +89,7 @@ function docToEvent(doc: any): Event {
     })),
     tags: doc.tags ?? [],
     featured: doc.featured ?? false,
+    waitlistUserIds: (doc.waitlistUserIds ?? []).map((id: any) => id.toString()),
     createdAt: isoDate(doc.createdAt),
   };
 }
@@ -468,6 +469,57 @@ export async function cancelTicket(ticketId: string, userId: string): Promise<bo
     { $set: { status: "cancelled" } }
   );
   return result.modifiedCount > 0;
+}
+
+export async function getTicketById(id: string): Promise<Ticket | null> {
+  await connectToDatabase();
+  const oid = toOid(id);
+  if (!oid) return null;
+  const doc = await TicketModel.findById(oid).lean();
+  return doc ? docToTicket(doc as any) : null;
+}
+
+export async function checkInTicketDb(ticketId: string): Promise<boolean> {
+  await connectToDatabase();
+  const oid = toOid(ticketId);
+  if (!oid) return false;
+  const result = await TicketModel.updateOne(
+    { _id: oid, status: "confirmed" },
+    { $set: { status: "checked-in" } }
+  );
+  return result.modifiedCount > 0;
+}
+
+export async function joinWaitlistDb(userId: string, eventId: string): Promise<boolean> {
+  await connectToDatabase();
+  const uOid = toOid(userId);
+  const eOid = toOid(eventId);
+  if (!uOid || !eOid) return false;
+  const result = await EventModel.updateOne(
+    { _id: eOid, waitlistUserIds: { $ne: uOid } },
+    { $push: { waitlistUserIds: uOid } }
+  );
+  return result.modifiedCount > 0;
+}
+
+export async function leaveWaitlistDb(userId: string, eventId: string): Promise<boolean> {
+  await connectToDatabase();
+  const uOid = toOid(userId);
+  const eOid = toOid(eventId);
+  if (!uOid || !eOid) return false;
+  const result = await EventModel.updateOne(
+    { _id: eOid },
+    { $pull: { waitlistUserIds: uOid } }
+  );
+  return result.modifiedCount > 0;
+}
+
+export async function isOnWaitlistDb(userId: string, eventId: string): Promise<boolean> {
+  await connectToDatabase();
+  const uOid = toOid(userId);
+  const eOid = toOid(eventId);
+  if (!uOid || !eOid) return false;
+  return !!(await EventModel.exists({ _id: eOid, waitlistUserIds: uOid }));
 }
 
 // ---------------------------------------------------------------------------

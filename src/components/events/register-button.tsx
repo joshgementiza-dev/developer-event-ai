@@ -2,10 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Ticket, Check, Loader2 } from "lucide-react";
+import { Ticket, Check, Loader2, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { registerForEvent } from "@/lib/actions/ticket-actions";
+import { registerForEvent, joinWaitlist, leaveWaitlist } from "@/lib/actions/ticket-actions";
 
 export function RegisterButton({
   eventSlug,
@@ -14,6 +14,7 @@ export function RegisterButton({
   soldOut,
   price,
   currency,
+  onWaitlist = false,
 }: {
   eventSlug: string;
   isLoggedIn: boolean;
@@ -21,8 +22,10 @@ export function RegisterButton({
   soldOut: boolean;
   price: number;
   currency: string;
+  onWaitlist?: boolean;
 }) {
   const [registered, setRegistered] = useState(alreadyRegistered);
+  const [waitlisted, setWaitlisted] = useState(onWaitlist);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
 
@@ -34,10 +37,53 @@ export function RegisterButton({
     );
   }
 
+  if (soldOut && waitlisted) {
+    return (
+      <Button
+        size="lg"
+        variant="secondary"
+        disabled={isPending}
+        className="w-full gap-2 border border-border text-muted-foreground"
+        onClick={() => {
+          if (!isLoggedIn) { router.push(`/login?callbackUrl=/events/${eventSlug}`); return; }
+          startTransition(async () => {
+            const res = await leaveWaitlist(eventSlug);
+            if ("error" in res) toast.error("Something went wrong.");
+            else { setWaitlisted(false); toast.success("Removed from waitlist."); }
+          });
+        }}
+      >
+        {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Clock className="h-4 w-4" />}
+        On waitlist · Leave
+      </Button>
+    );
+  }
+
   if (soldOut) {
     return (
-      <Button size="lg" variant="secondary" disabled className="w-full">
-        Sold out
+      <Button
+        size="lg"
+        disabled={isPending}
+        variant="secondary"
+        className="w-full gap-2"
+        onClick={() => {
+          if (!isLoggedIn) { router.push(`/login?callbackUrl=/events/${eventSlug}`); return; }
+          startTransition(async () => {
+            const res = await joinWaitlist(eventSlug);
+            if ("error" in res) {
+              if (res.error === "already-waitlisted") setWaitlisted(true);
+              else toast.error("Something went wrong.");
+            } else {
+              setWaitlisted(true);
+              toast.success("You're on the waitlist!", {
+                description: "We'll notify you if a spot opens up.",
+              });
+            }
+          });
+        }}
+      >
+        {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Clock className="h-4 w-4" />}
+        Join waitlist
       </Button>
     );
   }
@@ -61,9 +107,7 @@ export function RegisterButton({
             return;
           }
           setRegistered(true);
-          toast.success("You're registered!", {
-            description: `Ticket code: ${res.ticket.code}`,
-          });
+          router.push(`/dashboard/tickets/${res.ticket.id}`);
         });
       }}
     >

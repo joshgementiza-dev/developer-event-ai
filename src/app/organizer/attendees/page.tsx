@@ -8,6 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EventPicker } from "@/components/organizer/event-picker";
+import { CheckInButton } from "@/components/organizer/check-in-button";
 import { EmptyState } from "@/components/shared/empty-state";
 
 export const metadata: Metadata = { title: "Attendees" };
@@ -71,6 +72,7 @@ export default async function AttendeesPage({
                   <TableHead>Email</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Registered</TableHead>
+                  <TableHead />
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -91,6 +93,11 @@ export default async function AttendeesPage({
                     </TableCell>
                     <TableCell className="font-mono-code text-xs text-muted-foreground">
                       {formatDateShort(a.registeredAt)}
+                    </TableCell>
+                    <TableCell>
+                      {a.status === "confirmed" && (
+                        <CheckInButton ticketId={a.ticketId} />
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}

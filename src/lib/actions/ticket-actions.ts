@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth";
 import {
   getEventBySlug, getActiveTicket, createTicket,
   cancelTicket as cancelTicketDb, createNotification, updateEvent, getEventById,
+  checkInTicketDb, joinWaitlistDb, leaveWaitlistDb, isOnWaitlistDb,
 } from "@/lib/db/data";
 
 function generateTicketCode() {
@@ -46,6 +47,49 @@ export async function registerForEvent(eventSlug: string, tier = "General Admiss
   revalidatePath("/dashboard/tickets");
   revalidatePath("/dashboard");
   return { success: true as const, ticket };
+}
+
+export async function checkInTicket(ticketId: string) {
+  const session = await auth();
+  if (!session?.user || (session.user.role !== "organizer" && session.user.role !== "admin")) {
+    return { error: "forbidden" as const };
+  }
+  const ok = await checkInTicketDb(ticketId);
+  if (!ok) return { error: "not-found" as const };
+  revalidatePath("/organizer/attendees");
+  return { success: true as const };
+}
+
+export async function joinWaitlist(eventSlug: string) {
+  const session = await auth();
+  if (!session?.user) return { error: "unauthenticated" as const };
+
+  const event = await getEventBySlug(eventSlug);
+  if (!event) return { error: "not-found" as const };
+
+  if (event.registeredCount < event.capacity) return { error: "not-full" as const };
+
+  const existing = await getActiveTicket(session.user.id, event.id);
+  if (existing) return { error: "already-registered" as const };
+
+  const already = await isOnWaitlistDb(session.user.id, event.id);
+  if (already) return { error: "already-waitlisted" as const };
+
+  await joinWaitlistDb(session.user.id, event.id);
+  revalidatePath(`/events/${eventSlug}`);
+  return { success: true as const };
+}
+
+export async function leaveWaitlist(eventSlug: string) {
+  const session = await auth();
+  if (!session?.user) return { error: "unauthenticated" as const };
+
+  const event = await getEventBySlug(eventSlug);
+  if (!event) return { error: "not-found" as const };
+
+  await leaveWaitlistDb(session.user.id, event.id);
+  revalidatePath(`/events/${eventSlug}`);
+  return { success: true as const };
 }
 
 export async function cancelTicket(ticketId: string) {

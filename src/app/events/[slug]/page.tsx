@@ -14,7 +14,7 @@ import {
 import { auth } from "@/lib/auth";
 import {
   getEventBySlug, getAllCategories, getAllSpeakers,
-  getOrganizerById, isFavorited, getActiveTicket,
+  getOrganizerById, isFavorited, getActiveTicket, isOnWaitlistDb,
 } from "@/lib/db/data";
 import { queryEvents } from "@/lib/query-events";
 import { formatDateLong, formatDateRange, formatEventType, formatPrice } from "@/lib/format";
@@ -24,6 +24,7 @@ import { Separator } from "@/components/ui/separator";
 import { FavoriteButton } from "@/components/events/favorite-button";
 import { RegisterButton } from "@/components/events/register-button";
 import { ShareButton } from "@/components/events/share-button";
+import { CalendarButton } from "@/components/events/calendar-button";
 import { EventCard } from "@/components/events/event-card";
 
 export async function generateMetadata({
@@ -53,12 +54,13 @@ export default async function EventDetailPage({
   const event = await getEventBySlug(slug);
   if (!event) notFound();
 
-  const [allCategories, allSpeakers, organizer, favorited, activeTicket, relatedResult] = await Promise.all([
+  const [allCategories, allSpeakers, organizer, favorited, activeTicket, onWaitlist, relatedResult] = await Promise.all([
     getAllCategories(),
     getAllSpeakers(),
     getOrganizerById(event.organizerId),
     session?.user ? isFavorited(session.user.id, event.id) : Promise.resolve(false),
     session?.user ? getActiveTicket(session.user.id, event.id) : Promise.resolve(null),
+    session?.user ? isOnWaitlistDb(session.user.id, event.id) : Promise.resolve(false),
     queryEvents({ category: event.categoryIds, perPage: 4 }),
   ]);
 
@@ -277,9 +279,21 @@ export default async function EventDetailPage({
                   isLoggedIn={isLoggedIn}
                   alreadyRegistered={alreadyRegistered}
                   soldOut={spotsLeft === 0}
+                  onWaitlist={onWaitlist}
                   price={event.price}
                   currency={event.currency}
                 />
+                <div className="mt-3">
+                  <CalendarButton
+                    title={event.title}
+                    description={event.tagline}
+                    startDate={event.startDate}
+                    endDate={event.endDate}
+                    location={location}
+                    url={`http://localhost:3000/events/${event.slug}`}
+                    size="sm"
+                  />
+                </div>
               </div>
             </div>
           </aside>
