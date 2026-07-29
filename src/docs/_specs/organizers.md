@@ -1,21 +1,54 @@
-# Spec: Organizers (public directory)
+# Spec: Organizers (Public Directory)
 
-**Routes:** `/organizers` (list), `/organizers/[slug]` (detail) — `src/app/organizers/`
+**Routes:** `/organizers` (list), `/organizers/[slug]` (detail)
 **Access:** Public
 
-For the authenticated organizer's own management console (create/edit events, attendees, analytics), see [organizer-console.md](./organizer-console.md) — this spec is the public-facing directory only.
+For the authenticated organizer's management console (create/edit events, attendees, stats), see [organizer-console.md](./organizer-console.md). This spec covers the public-facing directory only.
 
-## List page
-Card grid: logo, name, verified badge (`BadgeCheck`, shown when `organizer.verified`), description, event count + location. A "Become an organizer" button linking to `/register?role=organizer`.
+---
 
-## Detail page
-Header (logo, name, verified badge, description, location, website link, "member since" date) + a grid of that organizer's events via `queryEvents({ organizerId })` — so, like the category pages, this only shows `published` events, not the organizer's drafts.
+## Purpose
 
-## Data sources
-`organizers` array. `organizer.eventIds` is derived at module load from `events[].organizerId`, same pattern as speakers.
+Public discovery of the communities and companies organizing events on the platform. Entry point for prospective organizers ("Become an organizer" CTA).
 
-## Relationship to accounts
-An `Organizer` record is a separate entity from a `User` — connected via `Organizer.ownerId`. Not every seeded `Organizer` has an owning `User` (some are pure directory/seed data); conversely every `role: "organizer"` user gets one auto-created on first visit to `/organizer` if they don't already have one (`getOrCreateOrganizerProfile`, see [organizer-console.md](./organizer-console.md)).
+---
 
-## Actions / mutations
-None on these pages beyond the shared `FavoriteButton` on event cards.
+## List Page (`/organizers`)
+
+Card grid. Each card: logo image (`unoptimized` prop on `<Image>` for DiceBear SVG URLs), name, verified badge (`BadgeCheck` icon shown when `organizer.verified`), short description, event count, location. Links to `/organizers/[slug]`.
+
+"Become an organizer" button in the page header links to `/register?role=organizer`.
+
+---
+
+## Detail Page (`/organizers/[slug]`)
+
+### Profile Header
+Logo, name, verified badge, description, location, website link, "Member since" date.
+
+### Events by This Organizer
+Grid of this organizer's events via `queryEvents({ organizerId: organizer.id })`. Inherits the `status === "published"` base filter — **does not show the organizer's drafts** to public visitors (unlike the organizer console's own events table, which shows all statuses).
+
+`EmptyState` if the organizer has no published events.
+
+Returns `notFound()` if no organizer matches the slug.
+
+---
+
+## Data Sources
+
+- `getAllOrganizers()` — full organizer list
+- `organizer.eventIds` — derived at module load from `events[].organizerId`, same backfill pattern as `Speaker.eventIds`
+- `queryEvents({ organizerId })` — on detail pages
+
+---
+
+## Relationship to User Accounts
+
+An `Organizer` record is a separate entity from a `User`, connected via `Organizer.ownerId`. Not every seeded `Organizer` has an owning `User` (some are pure directory/seed data). Conversely, every `role: "organizer"` user gets an `Organizer` auto-created on their first visit to `/organizer` if one doesn't already exist (`getOrCreateOrganizerProfile` in the organizer layout) — see [organizer-console.md](./organizer-console.md).
+
+---
+
+## Actions / Mutations
+
+None beyond the shared `FavoriteButton` on each `EventCard`.

@@ -4,8 +4,8 @@ import { DEMO_PASSWORD } from "@/lib/demo-password";
 import { toast } from "sonner";
 
 const demoAccounts = [
-  { role: "Developer", email: "developer@devevents.dev" },
-  { role: "Organizer", email: "organizer@devevents.dev" },
+  { role: "Developer", email: "dave@dev.com" },
+  { role: "Organizer", email: "sarah@techconf.io" },
   { role: "Admin", email: "admin@devevents.dev" },
 ];
 

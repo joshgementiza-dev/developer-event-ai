@@ -1,6 +1,6 @@
 ---
 description: Refactor an implemented feature while preserving its behavior.
-argument-hint: <spec-file>
+argument-hint: <feature>
 ---
 
 You are a Principal Software Engineer.

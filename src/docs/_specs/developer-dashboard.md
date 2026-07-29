@@ -1,40 +1,113 @@
 # Spec: Developer Dashboard
 
-**Routes:** `/dashboard`, `/dashboard/favorites`, `/dashboard/tickets`, `/dashboard/notifications`, `/dashboard/profile`, `/dashboard/organizer-application`
-**Access:** Any authenticated user (`src/app/dashboard/layout.tsx` redirects to `/login` if no session)
+**Routes:** `/dashboard`, `/dashboard/favorites`, `/dashboard/tickets`, `/dashboard/tickets/[id]`, `/dashboard/notifications`, `/dashboard/profile`, `/dashboard/organizer-application`
+**Access:** Any authenticated user — `src/middleware.ts` redirects to `/login?callbackUrl=...` if no session
+
+---
 
 ## Layout
-`DashboardShell` + `SidebarNav` (`components/dashboard/`). Sidebar items: Overview, Favorites, Tickets, Notifications (with an unread-count badge), Profile, and conditionally either "Apply as organizer" (`organizerStatus === "none"`) or "Application pending" (`organizerStatus === "pending"`) — hidden once approved/rejected.
+
+`DashboardShell` wraps all routes. `SidebarNav` (`components/dashboard/sidebar-nav.tsx`) renders navigation items via a string-keyed `iconMap` (icons are resolved client-side from names passed as strings from the server layout — not function references, which can't cross the server/client boundary).
+
+Sidebar items:
+- Overview
+- Favorites
+- Tickets (with unread count badge)
+- Notifications (with unread count badge)
+- Profile
+- **Conditional organizer links** — shown based on `organizerStatus`:
+  - `"none"` → "Apply as organizer"
+  - `"pending"` → "Application pending" (non-clickable)
+  - `"approved"` or `"rejected"` → hidden (user either has the organizer sidebar or has no pending path)
+
+---
 
 ## Overview (`/dashboard`)
-Welcome header, 3 `StatCard`s (upcoming registered events / total tickets / favorites count), and a grid of the user's next 3 upcoming registered events (derived by joining `tickets` → `events`, filtered `isUpcoming()`, sorted soonest-first).
+
+Welcome header, 3 `StatCard`s:
+- Upcoming registered events count
+- Total tickets held (any status)
+- Favorites count
+
+Grid of the user's next 3 upcoming confirmed tickets — joined from `tickets` → `events`, filtered by `isUpcoming()`, sorted soonest-first.
+
+---
 
 ## Favorites (`/dashboard/favorites`)
-All events in `favoriteEventIds[userId]`, rendered as `EventCard`s with `favorited` forced true. `EmptyState` with a "Browse events" link when empty.
 
-- **Toggle action:** `toggleFavorite(eventId)` in `lib/actions/favorite-actions.ts`, used by every `FavoriteButton` across the app (event cards, event detail sidebar). Requires auth — `FavoriteButton` shows a "log in to save" toast + login link if called out logged out. Optimistically flips local state before the server call resolves; reverts on error.
+All events in the user's favorites list, rendered as `EventCard`s with `favorited` forced true. `EmptyState` with "Browse events" link when the list is empty.
+
+**`toggleFavoriteAction(eventId)`** — `lib/actions/favorite-actions.ts`
+- Used by every `FavoriteButton` across the app (event cards, event detail sidebar)
+- Requires auth — if called unauthenticated, `FavoriteButton` shows a "log in to save" toast with a login link instead of calling the action
+- Optimistically flips local state before the server resolves; reverts on error
+
+---
 
 ## Tickets (`/dashboard/tickets`)
-All of the user's tickets (any status), newest-first, each a `TicketRow` (client): event thumbnail/title/date/tier, ticket code (mono), status badge, and a cancel button (shown only for `confirmed`/`pending` tickets, not `cancelled`/`checked-in`).
 
-- **Cancel action:** `cancelTicket(ticketId)` in `lib/actions/ticket-actions.ts` — confirms via `window.confirm`, sets ticket status to `cancelled`, decrements the event's `registeredCount`.
-- Registration itself happens from the event detail page, not here — see [event-detail.md](./event-detail.md).
+All of the user's tickets (any status), newest-first. Each rendered as a `TicketRow` (client):
+- Event thumbnail, title, date, tier name
+- Ticket code in `font-mono-code`
+- Status badge (`confirmed` / `pending` / `cancelled` / `checked-in`)
+- Cancel button — shown only for `confirmed`/`pending` tickets
+
+**`cancelTicket(ticketId)`** — `lib/actions/ticket-actions.ts`
+- Fires after a native `window.confirm("Cancel your ticket for '${event.title}'?")` dialog
+- Sets ticket `status` to `"cancelled"`, decrements `event.registeredCount`
+- Revalidates `/dashboard/tickets` and the event detail page
+
+Registration happens from the event detail page, not here — see [event-detail.md](./event-detail.md).
+
+---
+
+## Ticket Detail (`/dashboard/tickets/[id]`)
+
+Full ticket confirmation view for a single ticket. Displays:
+- Event cover image, title, date/time, location, organizer
+- Ticket tier, ticket code (mono), status badge
+- **QR code** — rendered by `TicketQrCode` (`components/dashboard/ticket-qr-code.tsx`), encodes the ticket ID for organizer check-in scanning
+- "Add to calendar" iCal export link
+
+Resolves `notFound()` if the ticket doesn't belong to the current user.
+
+---
 
 ## Notifications (`/dashboard/notifications`)
-List of `NotificationItem`s for the user, newest-first, unread ones visually distinct (left accent, filled icon badge, dot). Clicking an unread notification marks it read; a "Mark all as read" button appears when any are unread.
 
-- **Actions:** `markNotificationRead(id)`, `markAllNotificationsRead()` in `lib/actions/notification-actions.ts`.
-- Notifications are currently only ever created by the registration flow (`registerForEvent` prepends a "Ticket confirmed" notification) — there's no notification for favoriting, organizer approval, etc. yet, beyond what's seeded.
+List of `NotificationItem`s for the user, newest-first. Unread notifications are visually distinct: left accent border, filled icon badge, dot indicator.
+
+Clicking an unread notification marks it read. A "Mark all as read" button appears at the top when any are unread.
+
+**Actions** — `lib/actions/notification-actions.ts`:
+- `markNotificationReadAction(id)` — marks a single notification read
+- `markAllNotificationsReadAction()` — bulk marks all unread as read
+
+Notifications are currently created only by the registration flow (`registerForEvent` prepends a "Ticket confirmed" notification). No notifications for: favoriting, organizer approval/rejection, waitlist promotion.
+
+---
 
 ## Profile (`/dashboard/profile`)
-Form (name, location, bio, GitHub/X/website) via `ProfileForm` (client, `useActionState`). Email is shown but disabled (not editable).
 
-- **Action:** `updateProfileAction` in `lib/actions/profile-actions.ts` — mutates the matching `User` object in place.
+**Component:** `ProfileForm` (client, `useActionState`)
 
-## Organizer application (`/dashboard/organizer-application`)
+Editable fields: name, location, bio, GitHub URL, X (Twitter) URL, website URL. Email is shown but disabled — not editable.
+
+**`updateProfileAction`** — `lib/actions/profile-actions.ts`
+Mutates the matching `User` object in place. Revalidates `/dashboard/profile`.
+
+---
+
+## Organizer Application (`/dashboard/organizer-application`)
+
 Three states based on `session.user.organizerStatus`:
-- `"none"` → `OrganizerApplicationForm` (a "why do you want to organize" textarea that isn't actually persisted anywhere — the action ignores its content) submits via `applyAsOrganizer`, setting `organizerStatus: "pending"`.
-- `"pending"` → static "pending review" notice.
-- `"approved"` → static "you're an approved organizer" notice (this page stays reachable, just becomes read-only; the sidebar link disappears once approved, but a direct visit still resolves).
 
-Approval itself happens in the admin console — see [admin-console.md](./admin-console.md).
+**`"none"`** — `OrganizerApplicationForm`: a textarea asking "why do you want to organize." The field is present in the UI but the content is not persisted (the action ignores it). Submitting calls `applyAsOrganizer`, which sets `organizerStatus: "pending"` and revalidates the session.
+
+**`"pending"`** — Static "application under review" notice. No actions available.
+
+**`"approved"`** — Static "you're an approved organizer" notice. This page remains accessible via direct URL even though the sidebar link disappears; it's read-only.
+
+**`"rejected"`** — No dedicated re-apply path. The sidebar link disappears (same condition as `"approved"`). A rejected applicant cannot re-apply without an admin manually resetting their `organizerStatus` to `"none"` — there is no UI action for this today.
+
+Approval and rejection happen in the admin console — see [admin-console.md](./admin-console.md).
