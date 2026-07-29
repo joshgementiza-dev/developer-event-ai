@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "serve:dev": "npm run build && npm run start",
+    "serve:dev": "npm run build && npm run start -- -p 3002",
     "start": "next start",
     "lint": "eslint",
     "db:clear": "tsx --env-file=.env scripts/clear-db.ts",

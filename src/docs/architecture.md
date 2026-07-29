@@ -1,87 +1,621 @@
-# Architecture
+# architecture.md
 
-How DevEvents is put together, and why. For conventions to follow when writing new code, see [ai-development-guide.md](./ai-development-guide.md). For visual/token decisions, see [design-system.md](./design-system.md).
+# DevEvents Architecture
 
-## Stack
+---
 
-| Layer | Choice |
-|---|---|
-| Framework | Next.js 16 (App Router, Turbopack, React 19) |
-| Language | TypeScript, strict mode |
-| Styling | Tailwind CSS v4 (CSS-based `@theme`, no `tailwind.config.js`) |
-| UI primitives | shadcn/ui, `"base-nova"` style → built on `@base-ui/react`, **not** Radix |
-| Auth | Auth.js v5 (`next-auth@beta`), JWT sessions, Credentials provider |
-| Data (current) | In-memory mock arrays, `src/lib/mock-data.ts` |
-| Data (planned) | MongoDB via Mongoose — schemas already exist, unused |
-| Charts | Recharts (organizer analytics) |
-| Icons | lucide-react, plus a few hand-written SVGs for brand logos it doesn't ship |
+# 1. Purpose
 
-## Folder structure
+This document defines the technical architecture of DevEvents.
 
-```
+Its goals are:
+
+- Keep the codebase scalable.
+- Encourage reusable components.
+- Maintain consistency.
+- Follow modern Next.js App Router best practices.
+- Minimize technical debt.
+
+This document should be referenced before implementing any feature.
+
+---
+
+# 2. Tech Stack
+
+## Framework
+
+- Next.js
+
+## Language
+
+- TypeScript
+
+## Styling
+
+- Tailwind CSS
+- shadcn/ui
+
+## Database
+
+- MongoDB
+- Mongoose
+
+## Authentication
+
+- Auth.js
+
+## Deployment
+
+- Vercel
+
+---
+
+# 3. Architecture Principles
+
+### Server First
+
+Prefer **Server Components**.
+
+Only use Client Components when required.
+
+Examples:
+
+- Forms
+- Search interactions
+- Dialogs
+- Dropdowns
+- Charts
+- State-heavy components
+
+---
+
+### Component Driven
+
+Everything reusable should become a component.
+
+Never duplicate UI.
+
+---
+
+### Feature Based
+
+Organize files by feature rather than by type whenever practical.
+
+---
+
+### Type Safe
+
+Every prop, function, API response, and database model should have TypeScript types.
+
+---
+
+### Scalable
+
+Assume the application will grow to hundreds of components.
+
+Design accordingly.
+
+---
+
+# 4. Folder Structure
+
+```text
 src/
-  app/                    routes (App Router) — see "Route structure" below
-  components/
-    ui/                   shadcn primitives (Base UI wrappers) — treat as generated, edit sparingly
-    layout/                navbar, mobile nav, footer, nav search
-    home/                  homepage sections (hero, featured/upcoming events, speakers, organizers, newsletter)
-    events/                event card, filters, toolbar, favorite/register/share buttons
-    dashboard/             shared dashboard shell + sidebar nav, stat card, ticket row, notification list, profile/organizer-application forms
-    organizer/             event create/edit form, event row actions, attendee event picker, registrations chart
-    admin/                 category manager, organizer approval actions, user role select
-    auth/                  login/register forms, OAuth buttons, demo account panel, split auth-page shell
-    shared/                cross-cutting: empty state, section heading, pagination, category icon, brand icons
-  lib/
-    mock-data.ts           the database, for now (see below)
-    mock-auth-store.ts      password store layered on mock-data users
-    auth.ts                 Auth.js config
-    query-events.ts          event search/filter/sort/paginate — the one place that logic lives
-    format.ts                date/price/number formatting helpers
-    utils.ts                 `cn()` (clsx + tailwind-merge)
-    actions/                 all Server Actions ("use server"), one file per domain
-    db/
-      connect.ts              Mongoose connection helper (unused until MONGODB_URI is set)
-      models/                  Mongoose schemas mirroring src/types — unused until wired in
-  types/
-    index.ts                  domain types (Event, User, Category, Speaker, Organizer, Ticket, BlogPost, NotificationItem, Attendee)
-    next-auth.d.ts             session/JWT module augmentation
-  middleware.ts               route protection for /dashboard, /organizer, /admin
-  docs/                       you are here
+│
+├── app/
+│
+├── components/
+│   ├── layout/
+│   ├── shared/
+│   ├── events/
+│   ├── speakers/
+│   ├── organizers/
+│   ├── dashboard/
+│   ├── forms/
+│   └── ui/
+│
+├── actions/
+│
+├── data/
+│
+├── hooks/
+│
+├── lib/
+│
+├── models/
+│
+├── services/
+│
+├── types/
+│
+├── utils/
+│
+└── constants/
 ```
 
-## The data layer
+---
 
-There is no database connection in the running app. `src/lib/mock-data.ts` defines and seeds every entity as a plain array (`events`, `categories`, `speakers`, `organizers`, `users`, `tickets`, `favoriteEventIds`, `notifications`, `attendeesByEvent`, `blogPosts`) plus lookup helpers (`getEventBySlug`, `getCategoryBySlug`, `getUserById`, `getOrganizerByOwnerId`, `getOrCreateOrganizerProfile`, `slugify`, `isUpcoming`, ...).
+# 5. Route Groups
 
-Every Server Action in `src/lib/actions/*.ts` reads and **mutates these module-level arrays directly** — `push`, `splice`, direct field assignment — then calls `revalidatePath()` on the routes that show the changed data. This is intentionally simple and has real consequences:
+```text
+app/
 
-- **State is process-lifetime only.** A `npm run dev` restart (or a redeploy) wipes everything back to the seed data in `mock-data.ts`.
-- **No real concurrency/consistency guarantees.** Fine for a single dev instance, not fine for anything else.
-- **Mongoose models already exist** in `src/lib/db/models/` with shapes matching `src/types/index.ts`, and `src/lib/db/connect.ts` has a ready-to-use `connectToDatabase()`. Migrating a given feature means: set `MONGODB_URI`, call `connectToDatabase()` in the relevant Server Action, and replace the `mock-data.ts` array operations with the equivalent Mongoose queries. Nothing else in the component tree needs to change if the returned shapes stay the same.
+(marketing)
+
+(auth)
+
+dashboard
+
+organizer
+
+admin
+
+api
+```
+
+---
+
+## Marketing
+
+Public pages.
+
+Examples
+
+- Home
+- Events
+- Blog
+- Speakers
+- Organizers
+
+---
 
 ## Auth
 
-`src/lib/auth.ts` sets up Auth.js v5 with a `Credentials` provider that checks against `src/lib/mock-auth-store.ts` (which itself sits on top of the `users` array in `mock-data.ts`). All seeded accounts share one demo password. Google/GitHub provider config is present but commented out — see that file for what env vars would activate them.
+Authentication pages.
 
-Two independent fields ride on the session/JWT (`src/types/next-auth.d.ts`):
-- **`role`** — `"developer" | "organizer" | "admin"`. Gates which route groups a user can reach.
-- **`organizerStatus`** — `"none" | "pending" | "approved" | "rejected"`. Tracks the developer→organizer application workflow independently of `role`. An admin approving an application (`src/lib/actions/admin-actions.ts` → `approveOrganizerAction`) sets *both* `organizerStatus: "approved"` and `role: "organizer"` — they're kept in sync at that one call site, not derived from each other.
+- Login
+- Register
+- Forgot Password
 
-## Route structure & access control
+---
 
-- **Public:** `/`, `/events(/[slug])`, `/categories(/[slug])`, `/speakers(/[slug])`, `/organizers(/[slug])`, `/blog(/[slug])`, `/login`, `/register`.
-- **`/dashboard/*`:** any authenticated user. Layout at `src/app/dashboard/layout.tsx` builds the sidebar (favorites, tickets, notifications, profile, and conditionally an "apply as organizer" / "application pending" link based on `organizerStatus`).
-- **`/organizer/*`:** requires `role` of `organizer` or `admin`. `src/app/organizer/layout.tsx` also calls `getOrCreateOrganizerProfile()` on every render, so any organizer-role user always has an `Organizer` record to attach events to, even if they never went through the application form (e.g. an admin manually promoted them).
-- **`/admin/*`:** requires `role === "admin"`.
+## Dashboard
 
-`src/middleware.ts` (matcher: `/dashboard/:path*`, `/organizer/:path*`, `/admin/:path*`) is the intended enforcement point for redirecting unauthenticated users to `/login` and bouncing wrong-role users out of `/organizer` and `/admin`. Individual pages/layouts also re-check `auth()` server-side and `redirect()` as a second line of defense — don't rely on middleware alone when adding new protected pages.
+Developer-only pages.
 
-## Rendering strategy
+---
 
-Server Components by default. A file gets `"use client"` only when it needs interactivity: forms (`useActionState`), anything reading `useSearchParams`/`usePathname` client-side for instant filter UI (`event-filters.tsx`, `event-toolbar.tsx`), toggle buttons with local optimistic state (`favorite-button.tsx`, `register-button.tsx`), or menus/sheets. Mutations go through Server Actions rather than API routes — the only Route Handler in the app is the Auth.js catch-all at `src/app/api/auth/[...nextauth]/route.ts`.
+## Organizer
 
-Because the root layout calls `auth()` (for the navbar's logged-in state), effectively every route renders dynamically — there's no static generation happening for the public marketing-style pages in production today.
+Organizer dashboard.
 
-## Event querying
+---
 
-`src/lib/query-events.ts` (`queryEvents`) is the one place that implements search (`q`), category/type/format filters, price filter, featured filter, organizer filter, sorting, and pagination over the `events` array. It's used by `/events`, `/categories/[slug]`, and `/organizers/[slug]`. Base filter is `status === "published"` — draft/cancelled/completed events never show up in discovery surfaces through this function (organizer's own "My events" table and admin's "All events" table bypass it and show every status, since those are management views, not discovery views).
+## Admin
+
+Administration panel.
+
+---
+
+# 6. Component Organization
+
+## layout
+
+Global UI.
+
+Examples
+
+- Navbar
+- Footer
+- Sidebar
+- Container
+
+---
+
+## shared
+
+Reusable UI across multiple features.
+
+Examples
+
+- EmptyState
+- LoadingState
+- PageHeader
+- SectionHeading
+
+---
+
+## events
+
+Only event-related components.
+
+Examples
+
+- EventCard
+- EventGrid
+- EventHero
+- EventSchedule
+
+---
+
+## speakers
+
+Speaker components.
+
+---
+
+## organizers
+
+Organizer components.
+
+---
+
+## dashboard
+
+Dashboard widgets.
+
+---
+
+## forms
+
+Reusable forms.
+
+---
+
+## ui
+
+Generated shadcn/ui components.
+
+Never modify generated components directly unless absolutely necessary.
+
+---
+
+# 7. Data Flow
+
+Preferred flow:
+
+```text
+Database
+      │
+Server Action
+      │
+Server Component
+      │
+Client Component (if needed)
+      │
+User
+```
+
+Avoid unnecessary client-side fetching.
+
+---
+
+# 8. State Management
+
+## Local State
+
+React useState.
+
+---
+
+## Form State
+
+React Hook Form + Zod.
+
+---
+
+## Server State
+
+Server Components.
+
+---
+
+## Global State
+
+Avoid introducing a global state library unless a clear need emerges.
+
+---
+
+# 9. Server Actions
+
+Use Server Actions for:
+
+- Creating events
+- Updating events
+- Deleting events
+- Registering users
+- Updating profiles
+
+Prefer Server Actions before creating API routes.
+
+---
+
+# 10. API Routes
+
+Use Route Handlers only when necessary.
+
+Examples
+
+- Webhooks
+- Third-party integrations
+- Public API endpoints
+
+---
+
+# 11. Validation
+
+All user input must be validated.
+
+Use:
+
+- Zod
+- React Hook Form
+
+Never trust client-side validation alone.
+
+---
+
+# 12. Database Models
+
+Primary collections:
+
+- User
+- Event
+- Category
+- Speaker
+- Organizer
+- Registration
+- Favorite
+
+Future:
+
+- Certificate
+- Notification
+- Review
+
+---
+
+# 13. Authentication
+
+Roles:
+
+Visitor
+
+↓
+
+Developer
+
+↓
+
+Organizer
+
+↓
+
+Admin
+
+Authorization should be enforced on the server.
+
+Never rely only on hiding UI.
+
+---
+
+# 14. Naming Conventions
+
+## Components
+
+PascalCase
+
+Example
+
+EventCard.tsx
+
+---
+
+## Hooks
+
+camelCase
+
+Example
+
+useEventSearch.ts
+
+---
+
+## Server Actions
+
+Verb first.
+
+Examples
+
+createEvent.ts
+
+updateProfile.ts
+
+deleteEvent.ts
+
+---
+
+## Types
+
+Suffix with Type when helpful.
+
+Examples
+
+EventType
+
+UserRole
+
+RegistrationStatus
+
+---
+
+## Constants
+
+UPPER_SNAKE_CASE.
+
+---
+
+# 15. Error Handling
+
+Every async operation should support:
+
+- Loading
+- Empty
+- Error
+- Success
+
+Never leave blank screens.
+
+---
+
+# 16. Performance
+
+Use:
+
+- next/image
+- Dynamic imports when appropriate
+- Lazy loading
+- Memoization only when necessary
+
+Do not optimize prematurely.
+
+---
+
+# 17. Accessibility
+
+Every page should include:
+
+- Semantic HTML
+- Keyboard support
+- Visible focus indicators
+- ARIA labels where needed
+
+Accessibility is a requirement, not an enhancement.
+
+---
+
+# 18. Testing Strategy
+
+Manual testing throughout development.
+
+Before release:
+
+- Responsive testing
+- Accessibility review
+- Cross-browser testing
+- Authentication flow
+- CRUD flow
+- Form validation
+
+Future:
+
+- Unit tests
+- Integration tests
+- End-to-end tests
+
+---
+
+# 19. Git Workflow
+
+Main branches:
+
+```text
+main
+develop
+feature/*
+```
+
+Example feature branch:
+
+```text
+feature/homepage
+feature/event-card
+feature/authentication
+```
+
+Commit after each completed task.
+
+Example:
+
+```text
+feat(homepage): add hero section
+feat(events): create reusable event card
+fix(search): handle empty results
+docs(spec): update homepage specification
+```
+
+---
+
+# 20. AI Development Rules
+
+When using AI:
+
+- Build one feature at a time.
+- Always reference the relevant spec.
+- Never generate the entire application in one prompt.
+- Reuse existing components whenever possible.
+- Follow the Design System.
+- Follow this Architecture document.
+- Explain trade-offs when introducing new patterns.
+- Prefer maintainability over clever implementations.
+
+---
+
+# 21. Development Workflow
+
+Every feature follows the same lifecycle:
+
+```text
+PRD
+      ↓
+Design System
+      ↓
+Architecture
+      ↓
+Feature Spec
+      ↓
+Task Breakdown
+      ↓
+Implementation
+      ↓
+Manual Review
+      ↓
+Testing
+      ↓
+Git Commit
+      ↓
+Next Feature
+```
+
+No implementation should begin without an approved feature specification.
+
+---
+
+# 22. Definition of Ready
+
+A feature is ready to implement when:
+
+- Requirements are clear.
+- UI behavior is defined.
+- Components are identified.
+- Data requirements are known.
+- Acceptance criteria are written.
+- Tasks are broken into manageable units.
+
+---
+
+# 23. Definition of Done
+
+A feature is complete when:
+
+- It satisfies its specification.
+- It follows the design system.
+- It follows this architecture.
+- It is responsive.
+- It is accessible.
+- It has no TypeScript errors.
+- It has no linting errors.
+- It has been manually tested.
+- It is committed with a meaningful Git message.
+
+This document is the technical contract for DevEvents. Any architectural changes should be intentional, documented, and reflected here before implementation.
