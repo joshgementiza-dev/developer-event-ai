@@ -1,1 +1,1 @@
-export const DEMO_PASSWORD = "devevents123";
+export const DEMO_PASSWORD = "demo1234";

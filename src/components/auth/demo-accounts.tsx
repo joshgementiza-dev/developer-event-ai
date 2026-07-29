@@ -1,7 +1,7 @@
 "use client";
 
-import { toast } from "sonner";
 import { DEMO_PASSWORD } from "@/lib/demo-password";
+import { toast } from "sonner";
 
 const demoAccounts = [
   { role: "Developer", email: "developer@devevents.dev" },
@@ -13,7 +13,8 @@ export function DemoAccounts() {
   return (
     <div className="mt-8 rounded-lg border border-dashed border-border p-4">
       <p className="font-mono-code text-[11px] uppercase tracking-wider text-muted-foreground">
-        Demo accounts · password <span className="text-primary">{DEMO_PASSWORD}</span>
+        Demo accounts · password{" "}
+        <span className="text-primary">{DEMO_PASSWORD}</span>
       </p>
       <div className="mt-2.5 space-y-1.5">
         {demoAccounts.map((a) => (

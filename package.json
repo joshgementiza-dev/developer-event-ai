@@ -7,7 +7,9 @@
     "build": "next build",
     "serve:dev": "npm run build && npm run start",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:clear": "tsx --env-file=.env scripts/clear-db.ts",
+    "db:seed": "tsx --env-file=.env scripts/seed.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",

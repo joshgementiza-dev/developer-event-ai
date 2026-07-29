@@ -18,6 +18,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin/events", label: "Events", icon: "CalendarDays" },
     { href: "/admin/organizers", label: "Organizer approval", icon: "ShieldCheck", badge: pendingApprovals || undefined },
     { href: "/admin/categories", label: "Categories", icon: "Tags" },
+    { href: "/admin/blog", label: "Blog", icon: "FileText" },
   ];
 
   return (

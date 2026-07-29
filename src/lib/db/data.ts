@@ -634,3 +634,70 @@ export async function getBlogPostBySlug(slug: string): Promise<BlogPost | null> 
   const doc = await BlogPostModel.findOne({ slug }).lean();
   return doc ? docToBlogPost(doc) : null;
 }
+
+export async function getBlogPostById(id: string): Promise<BlogPost | null> {
+  await connectToDatabase();
+  const oid = toOid(id);
+  if (!oid) return null;
+  const doc = await BlogPostModel.findById(oid).lean();
+  return doc ? docToBlogPost(doc) : null;
+}
+
+export async function createBlogPost(data: {
+  slug: string;
+  title: string;
+  excerpt: string;
+  content: string;
+  coverImage: string;
+  authorId?: string;
+  authorName?: string;
+  authorImage?: string;
+  tags: string[];
+  readTimeMinutes: number;
+  publishedAt: string;
+}): Promise<BlogPost> {
+  await connectToDatabase();
+  const doc = await BlogPostModel.create({
+    slug: data.slug,
+    title: data.title,
+    excerpt: data.excerpt,
+    content: data.content,
+    coverImage: data.coverImage,
+    authorId: data.authorId ? toOid(data.authorId) : undefined,
+    authorName: data.authorName,
+    authorImage: data.authorImage,
+    tags: data.tags,
+    readTimeMinutes: data.readTimeMinutes,
+    publishedAt: new Date(data.publishedAt),
+  });
+  return docToBlogPost(doc.toObject());
+}
+
+export async function updateBlogPost(
+  id: string,
+  data: Partial<{
+    title: string;
+    excerpt: string;
+    content: string;
+    coverImage: string;
+    tags: string[];
+    readTimeMinutes: number;
+    publishedAt: string;
+  }>
+): Promise<BlogPost | null> {
+  await connectToDatabase();
+  const oid = toOid(id);
+  if (!oid) return null;
+  const update: any = { ...data };
+  if (data.publishedAt) update.publishedAt = new Date(data.publishedAt);
+  const doc = await BlogPostModel.findByIdAndUpdate(oid, { $set: update }, { new: true }).lean();
+  return doc ? docToBlogPost(doc) : null;
+}
+
+export async function deleteBlogPost(id: string): Promise<boolean> {
+  await connectToDatabase();
+  const oid = toOid(id);
+  if (!oid) return false;
+  const result = await BlogPostModel.deleteOne({ _id: oid });
+  return result.deletedCount > 0;
+}

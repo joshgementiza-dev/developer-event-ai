@@ -15,6 +15,7 @@ import {
   CalendarDays,
   ShieldCheck,
   Tags,
+  FileText,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -32,6 +33,7 @@ const iconMap: Record<string, LucideIcon> = {
   CalendarDays,
   ShieldCheck,
   Tags,
+  FileText,
 };
 
 export interface SidebarNavItem {
