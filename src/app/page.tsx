@@ -17,6 +17,8 @@ export default async function Home() {
     ? await getFavoriteEventIds(session.user.id)
     : [];
 
+  console.log("favoriteIds: ", favoriteIds);
+
   return (
     <>
       <Hero />

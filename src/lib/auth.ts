@@ -1,10 +1,11 @@
+import bcrypt from "bcryptjs";
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import Google from "next-auth/providers/google";
 import GitHub from "next-auth/providers/github";
+import Google from "next-auth/providers/google";
+import { cookies } from "next/headers";
 import { authConfig } from "./auth.config";
-import { getUserByEmail, getUserPasswordHash, createUser } from "./db/data";
-import bcrypt from "bcryptjs";
+import { createUser, getUserByEmail, getUserPasswordHash } from "./db/data";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
@@ -39,10 +40,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
     }),
     ...(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET
-      ? [Google({ clientId: process.env.AUTH_GOOGLE_ID, clientSecret: process.env.AUTH_GOOGLE_SECRET })]
+      ? [
+          Google({
+            clientId: process.env.AUTH_GOOGLE_ID,
+            clientSecret: process.env.AUTH_GOOGLE_SECRET,
+          }),
+        ]
       : []),
     ...(process.env.AUTH_GITHUB_ID && process.env.AUTH_GITHUB_SECRET
-      ? [GitHub({ clientId: process.env.AUTH_GITHUB_ID, clientSecret: process.env.AUTH_GITHUB_SECRET })]
+      ? [
+          GitHub({
+            clientId: process.env.AUTH_GITHUB_ID,
+            clientSecret: process.env.AUTH_GITHUB_SECRET,
+          }),
+        ]
       : []),
   ],
   callbacks: {
@@ -50,13 +61,30 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async signIn({ user, account }) {
       if (account?.provider === "credentials") return true;
       if (!user.email) return false;
+
       const existing = await getUserByEmail(user.email);
+
       if (!existing) {
+        // New user — create account and allow sign-in
         const image =
           user.image ??
           `https://api.dicebear.com/9.x/glass/svg?seed=${encodeURIComponent(user.email)}`;
-        await createUser({ name: user.name ?? "User", email: user.email, image });
+        await createUser({
+          name: user.name ?? "User",
+          email: user.email,
+          image,
+        });
+        return true;
       }
+
+      // Existing user — if they came from the register page, block sign-in entirely
+      // and redirect back with an error. Returning a string URL prevents session creation.
+      const cookieStore = await cookies();
+      const intent = cookieStore.get("oauth_intent")?.value;
+      if (intent === "register") {
+        return "/register?oauth_error=already_exists";
+      }
+
       return true;
     },
     async jwt({ token, user, account }) {

@@ -1,9 +1,9 @@
 "use server";
 
+import bcrypt from "bcryptjs";
 import { AuthError } from "next-auth";
 import { signIn, signOut } from "@/lib/auth";
-import { registerUser } from "@/lib/mock-auth-store";
-import { getUserByEmail } from "@/lib/db/data";
+import { getUserByEmail, createUser } from "@/lib/db/data";
 
 export async function signOutAction() {
   await signOut({ redirectTo: "/" });
@@ -22,7 +22,7 @@ export async function loginAction(
   const password = String(formData.get("password") ?? "");
   const callbackUrl = String(formData.get("callbackUrl") ?? "/dashboard");
 
-  const existing = await getUserByEmail(email);
+  const existing = await getUserByEmail(email.trim());
   if (!existing) {
     return {
       error: "No account found with that email. Please register first.",
@@ -30,11 +30,19 @@ export async function loginAction(
     };
   }
 
+  // Only override the generic /dashboard default — respect explicit callbackUrls
+  // (e.g. middleware redirecting an unauthenticated user to a specific route)
+  let destination = callbackUrl;
+  if (callbackUrl === "/dashboard") {
+    if (existing.role === "admin") destination = "/admin";
+    else if (existing.role === "organizer") destination = "/organizer";
+  }
+
   try {
     await signIn("credentials", {
       email,
       password,
-      redirectTo: callbackUrl,
+      redirectTo: destination,
     });
     return {};
   } catch (error) {
@@ -58,7 +66,16 @@ export async function registerAction(
     return { error: "Fill in your name, email, and a password of at least 8 characters." };
   }
 
-  const result = await registerUser({ name, email, password });
+  const existing2 = await getUserByEmail(email);
+  if (existing2) {
+    return {
+      error: "An account with that email already exists. Please log in instead.",
+      errorCode: "already-registered" as const,
+    };
+  }
+  const passwordHash = await bcrypt.hash(password, 10);
+  const image = `https://api.dicebear.com/9.x/glass/svg?seed=${encodeURIComponent(email)}`;
+  const result = await createUser({ name, email, passwordHash, image });
   if ("error" in result) {
     return {
       error: "An account with that email already exists. Please log in instead.",

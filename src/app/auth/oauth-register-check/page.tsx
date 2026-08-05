@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getUserById } from "@/lib/db/data";
+import { SignOutAndRedirect } from "./sign-out-and-redirect";
 
 export default async function OAuthRegisterCheckPage({
   searchParams,
@@ -10,19 +11,16 @@ export default async function OAuthRegisterCheckPage({
   const { next = "/dashboard" } = await searchParams;
   const session = await auth();
 
-  if (!session?.user?.id) {
-    redirect("/login");
-  }
+  if (!session?.user?.id) redirect("/login");
 
   const user = await getUserById(session.user.id);
   if (!user) redirect("/login");
 
-  // If the account was created within the last 30 seconds it's a genuinely new sign-up.
+  // Accounts created within the last 30 seconds are genuinely new sign-ups.
   const ageMs = Date.now() - new Date(user.createdAt).getTime();
-  if (ageMs < 30_000) {
-    redirect(next);
-  }
+  if (ageMs < 30_000) redirect(next);
 
-  // Existing account tried to register via OAuth — bounce back with error flag.
-  redirect(`/register?oauth_error=already_exists`);
+  // Existing account used OAuth on the register page — sign out first so the
+  // user is not left authenticated, then the register page shows the error toast.
+  return <SignOutAndRedirect />;
 }

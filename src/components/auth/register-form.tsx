@@ -17,7 +17,7 @@ export function RegisterForm({ callbackUrl, oauthError }: { callbackUrl: string;
   useEffect(() => {
     if (oauthError === "already_exists") {
       toast.error("Account already exists", {
-        description: "This Google account is already registered. Please log in instead.",
+        description: "An account with this email is already registered. Please log in instead.",
         action: {
           label: "Log in",
           onClick: () => { window.location.href = "/login"; },
